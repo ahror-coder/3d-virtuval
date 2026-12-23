@@ -1,0 +1,2185 @@
+<html lang="uz">
+<head>
+  <meta charSet="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GEOLOG MARKET — 3D Virtual Do'kon</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif;
+      background: #F4F5FA;
+      color: #111827;
+      user-select: none;
+    }
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: grab;
+    }
+    #canvas-wrap:active { cursor: grabbing; }
+    /* GiftOl-style iOS Frosted Glass */
+    .ios-glass {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 12px 36px rgba(47, 128, 255, 0.10), 0 2px 8px rgba(15, 23, 42, 0.05);
+      color: #111827;
+    }
+    .tg-grad {
+      background: linear-gradient(135deg, #2AABEE 0%, #2F80FF 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(47, 128, 255, 0.32);
+    }
+    .tg-grad:hover {
+      filter: brightness(1.06);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.3); opacity: 0.4; }
+    }
+    .pulse-dot { animation: pulseDot 1.8s infinite ease-in-out; }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <!-- Top iOS Frosted HUD -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex items-center justify-between gap-1.5 pointer-events-none">
+    <div class="ios-glass rounded-[20px] px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex items-center gap-2 pointer-events-auto min-w-0">
+      <div class="w-9 h-9 rounded-[14px] tg-grad flex items-center justify-center shrink-0">
+        <i data-lucide="shopping-cart" class="w-4 h-4 text-white"></i>
+      </div>
+      <div class="leading-tight hidden min-[440px]:block">
+        <div class="font-extrabold text-sm tracking-tight text-slate-900 flex items-center gap-1.5">
+          GEOLOG MARKET
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-600 border border-sky-500/25">3D</span>
+        </div>
+        <div id="zone-subtitle" class="text-[11px] font-medium text-slate-500 truncate max-w-[130px] sm:max-w-[240px]">Tashqi ko'rinish</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+      <button id="btn-catalog" class="ios-glass rounded-[18px] px-3 py-2 flex items-center gap-1.5 text-xs font-semibold text-sky-600 hover:bg-white transition">
+        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Katalog</span>
+      </button>
+
+      <div class="ios-glass rounded-[18px] p-1 flex items-center gap-1">
+        <button id="btn-mode-walk" class="px-2.5 py-1.5 rounded-[13px] text-xs font-semibold transition flex items-center gap-1.5 tg-grad">
+          <i data-lucide="footprints" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Yurish</span>
+        </button>
+        <button id="btn-mode-orbit" class="px-2.5 py-1.5 rounded-[13px] text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <i data-lucide="box" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">3D Maket</span>
+        </button>
+      </div>
+
+      <button id="btn-light-toggle" title="Kun / Tungi yoritish" class="ios-glass rounded-[18px] p-2.5 text-amber-500 hover:bg-white transition">
+        <i data-lucide="sun" class="w-4 h-4"></i>
+      </button>
+
+      <button id="btn-help" title="Boshqaruv" class="ios-glass rounded-[18px] p-2.5 text-slate-600 hover:bg-white transition hidden sm:flex">
+        <i data-lucide="help-circle" class="w-4 h-4"></i>
+      </button>
+
+      <button id="btn-cart" class="ios-glass rounded-[18px] px-3 py-2 flex items-center gap-2 text-slate-900 hover:bg-white transition relative">
+        <i data-lucide="shopping-bag" class="w-4 h-4 text-sky-600"></i>
+        <span id="cart-count" class="text-xs font-bold tg-grad px-2 py-0.5 rounded-full min-w-[22px] text-center">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Live 2D Minimap -->
+  <div id="minimap-box" class="fixed top-16 right-3 z-20 ios-glass rounded-[22px] p-2.5 hidden sm:block pointer-events-auto">
+    <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 px-1 flex items-center justify-between">
+      <span>Xarita</span>
+      <span class="w-2 h-2 rounded-full bg-sky-500 pulse-dot"></span>
+    </div>
+    <canvas id="minimap" width="144" height="104" class="rounded-[14px] bg-slate-900/90 border border-slate-200 block"></canvas>
+  </div>
+
+  <!-- Crosshair -->
+  <div id="crosshair" class="fixed inset-0 pointer-events-none z-10 flex items-center justify-center">
+    <div class="w-2 h-2 rounded-full bg-white/90 ring-4 ring-sky-500/30 shadow"></div>
+  </div>
+
+  <!-- Hover Tooltip -->
+  <div id="hover-label" class="fixed z-20 pointer-events-none hidden ios-glass px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-900 -translate-x-1/2 -translate-y-full mt-[-12px]"></div>
+
+  <!-- Roblox-Style 360° Analog Thumbstick + Door Button -->
+  <div id="mobile-dpad" class="fixed bottom-20 left-3.5 z-20 flex items-end gap-2.5 pointer-events-auto select-none touch-none">
+    <div id="joy-base" class="relative w-28 h-28 rounded-full ios-glass border border-white/60 shadow-lg flex items-center justify-center touch-none cursor-grab active:cursor-grabbing">
+      <div class="w-16 h-16 rounded-full border border-slate-400/25 pointer-events-none"></div>
+      <div id="joy-knob" class="absolute w-12 h-12 rounded-full bg-white/95 shadow-md border border-slate-200/80 flex items-center justify-center pointer-events-none transition-transform duration-75">
+        <div class="w-5 h-5 rounded-full tg-grad opacity-85"></div>
+      </div>
+    </div>
+    <button id="btn-door-nearest" title="Eshikni ochish" class="tg-grad h-10 px-3.5 rounded-full flex items-center justify-center active:scale-95 text-[11px] font-bold shadow-md mb-1">
+      ESHIK
+    </button>
+  </div>
+
+  <!-- Bottom Floating iOS Zone Dock -->
+  <nav class="fixed bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none">
+    <div id="zone-bar" class="ios-glass rounded-[22px] p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pointer-events-auto"></div>
+  </nav>
+
+  <!-- Product / Zone Inspector Drawer -->
+  <aside id="inspector-panel" class="fixed right-3 top-16 bottom-20 w-[calc(100%-24px)] sm:w-80 z-30 ios-glass rounded-[28px] p-4 flex flex-col translate-x-[120%] transition-transform duration-300">
+    <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-200/80">
+      <div>
+        <span id="insp-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-600">Bo'lim</span>
+        <h2 id="insp-title" class="text-base font-extrabold text-slate-900 mt-1">Bo'lim nomi</h2>
+      </div>
+      <button id="btn-close-insp" class="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <p id="insp-desc" class="text-xs text-slate-600 mt-2.5 leading-relaxed"></p>
+    <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-3 mb-2">Mahsulotlar</div>
+    <div id="insp-items" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+  </aside>
+
+  <!-- Cart & Checkout Drawer -->
+  <aside id="cart-panel" class="fixed right-3 top-16 bottom-20 w-[calc(100%-24px)] sm:w-80 z-30 ios-glass rounded-[28px] p-4 flex flex-col translate-x-[120%] transition-transform duration-300">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-200/80">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shopping-bag" class="w-4 h-4 text-sky-600"></i>
+        <h2 class="text-base font-extrabold text-slate-900">Savat & Xarid</h2>
+      </div>
+      <button id="btn-close-cart" class="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div id="cart-items" class="flex-1 overflow-y-auto space-y-2 py-3 pr-1"></div>
+    <div class="pt-3 border-t border-slate-200/80 space-y-2.5">
+      <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+        <select id="pay-method" class="bg-slate-100 border border-slate-200 rounded-xl px-2 py-1.5 text-slate-800 font-medium outline-none">
+          <option value="Humo / Uzcard">Humo / Uzcard</option>
+          <option value="Naqd pul">Naqd pul</option>
+          <option value="Paynet / Click">Paynet / Click</option>
+        </select>
+        <select id="delivery-type" class="bg-slate-100 border border-slate-200 rounded-xl px-2 py-1.5 text-slate-800 font-medium outline-none">
+          <option value="Do'kondan olib ketish">Olib ketish</option>
+          <option value="Yetkazib berish">Yetkazish</option>
+        </select>
+      </div>
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-slate-500 font-medium">Jami:</span>
+        <span id="cart-total" class="font-extrabold text-slate-900">0 so'm</span>
+      </div>
+      <button id="btn-checkout" class="w-full py-2.5 rounded-[16px] tg-grad font-bold text-sm transition">
+        Kassada rasmiylashtirish
+      </button>
+    </div>
+  </aside>
+
+  <!-- Full Catalog & Search Modal -->
+  <div id="catalog-modal" class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-6">
+    <div class="ios-glass rounded-[30px] max-w-2xl w-full max-h-[85vh] flex flex-col p-4 sm:p-5">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-200/80">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">GEOLOG MARKET — Barcha mahsulotlar</h3>
+          <p class="text-[11px] text-slate-500">Mahsulotlarni qidiring, 3D javonga o'ting yoki savatga qo'shing</p>
+        </div>
+        <button id="btn-close-catalog" class="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="mt-3 flex items-center gap-2">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="catalog-search" type="text" placeholder="Masalan: Milka, Pepsi, Roshen, Persil, LaLaku, Tuxum..." class="w-full bg-slate-100 border border-slate-200 rounded-[16px] pl-9 pr-3 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-sky-500" />
+        </div>
+      </div>
+      <div id="catalog-grid" class="mt-3 flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Receipt Modal -->
+  <div id="receipt-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-[28px] max-w-sm w-full p-5 shadow-2xl border border-slate-100">
+      <div class="text-center border-b border-dashed border-slate-300 pb-3">
+        <div class="text-lg font-black text-sky-600 tracking-tight">GEOLOG MARKET</div>
+        <div class="text-[11px] text-slate-500">Xarid cheki (3D Virtual Do'kon)</div>
+        <div id="rcp-meta" class="text-[10px] text-slate-400 mt-1"></div>
+      </div>
+      <div id="rcp-items" class="py-3 space-y-1.5 text-xs max-h-56 overflow-y-auto border-b border-dashed border-slate-300"></div>
+      <div class="pt-3 space-y-1 text-xs">
+        <div class="flex justify-between text-slate-600"><span>To'lov turi:</span><span id="rcp-pay" class="font-semibold"></span></div>
+        <div class="flex justify-between text-slate-600"><span>Usul:</span><span id="rcp-del" class="font-semibold"></span></div>
+        <div class="flex justify-between text-base font-black text-slate-900 pt-1"><span>JAMI:</span><span id="rcp-total"></span></div>
+      </div>
+      <button id="btn-close-receipt" class="mt-4 w-full py-2.5 rounded-[16px] tg-grad text-xs font-bold transition">Yopish</button>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="ios-glass rounded-[28px] max-w-md w-full p-5">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200/80">
+        <h3 class="text-base font-extrabold text-slate-900">GEOLOG MARKET 3D — Boshqaruv</h3>
+        <button id="btn-close-help" class="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <ul class="mt-3 space-y-2.5 text-xs text-slate-700 leading-relaxed">
+        <li class="flex items-start gap-2.5"><span class="px-2 py-0.5 rounded-lg bg-sky-500/15 font-mono text-sky-700 font-bold shrink-0">W A S D</span><span>Do'kon ichida yurish (yoki pastki D-pad tugmalari).</span></li>
+        <li class="flex items-start gap-2.5"><span class="px-2 py-0.5 rounded-lg bg-sky-500/15 font-mono text-sky-700 font-bold shrink-0">Sichqoncha</span><span>Bosib sudrash — atrofga qarash; 3D Maketda — aylantirish va zoom.</span></li>
+        <li class="flex items-start gap-2.5"><span class="px-2 py-0.5 rounded-lg bg-sky-500/15 font-mono text-sky-700 font-bold shrink-0">Bosish</span><span>Istalgan vitrina, sovutgich, javon yoki eshikni bosib xarid qiling.</span></li>
+        <li class="flex items-start gap-2.5"><span class="px-2 py-0.5 rounded-lg bg-sky-500/15 font-mono text-sky-700 font-bold shrink-0">Katalog</span><span>Yuqoridagi Qidiruv orqali istalgan mahsulotni topib, javoniga o'ting.</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-40 ios-glass px-4 py-2 rounded-full text-xs font-bold text-sky-600 opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <script>
+    window.addEventListener('load', () => {
+      if (window.lucide) lucide.createIcons();
+
+      const ZONES = [
+        { id: 'exterior', label: "Tashqi ko'rinish", icon: 'store', pos: [0, 1.7, 13.5], yaw: 0, pitch: -0.04 },
+        { id: 'entrance1', label: 'Kirish 1 & Mevalar', icon: 'apple', pos: [-5.5, 1.7, 3.8], yaw: 0.35, pitch: -0.08 },
+        { id: 'grocery', label: 'Shokolad & Oziq-ovqat', icon: 'package', pos: [-6.0, 1.7, -3.0], yaw: 0.25, pitch: -0.05 },
+        { id: 'roshen', label: 'Roshen, Pechene & Non', icon: 'cookie', pos: [-2.0, 1.7, -2.0], yaw: 0.85, pitch: -0.05 },
+        { id: 'freezers', label: 'Ichimlik & Gigiyena', icon: 'snowflake', pos: [4.2, 1.7, -2.5], yaw: -0.35, pitch: -0.06 },
+        { id: 'cashier', label: 'Kassa & Kirish 2', icon: 'credit-card', pos: [0.2, 1.7, 1.8], yaw: Math.PI, pitch: -0.06 }
+      ];
+
+      const CATALOG = {
+        paynet: {
+          zone: 'exterior',
+          badge: "To'lov terminali",
+          title: 'QULAY PUL / UH Terminal',
+          desc: "Humo va Uzcard kartalarini to'ldirish hamda mobil to'lovlar terminali.",
+          items: [
+            { id: 'paynet_1', name: "Mobil aloqa to'lovi", price: 10000, unit: 'xizmat' },
+            { id: 'paynet_2', name: "Humo / Uzcard to'ldirish", price: 50000, unit: 'xizmat' }
+          ]
+        },
+        pepsi_cooler: {
+          zone: 'exterior',
+          badge: 'Tashqi vitrina',
+          title: 'Pepsi Sovutgichlari',
+          desc: "Ko'k LED yoritgichli ikki eshikli Pepsi, Mirinda, 7UP va salqin ichimliklar vitrinasi.",
+          items: [
+            { id: 'pep_1', name: 'Pepsi 1.5L', price: 13000, unit: 'dona' },
+            { id: 'pep_2', name: 'Pepsi 0.5L', price: 7000, unit: 'dona' },
+            { id: 'pep_3', name: '7UP / Mirinda 1L', price: 11000, unit: 'dona' }
+          ]
+        },
+        coke_coolers: {
+          zone: 'exterior',
+          badge: 'Tashqi vitrina',
+          title: 'Coca-Cola, Gorilla, Sakura, Lipton & Adrenaline',
+          desc: "Coca-Cola stendi va 3 ta sovutgichi, Gorilla, Sakura, Lipton Malina, Adrenaline Rush hamda Playmax o'yin apparati.",
+          items: [
+            { id: 'cok_1', name: 'Coca-Cola 1.5L', price: 14000, unit: 'dona' },
+            { id: 'cok_2', name: 'Fanta / Sprite 1L', price: 11000, unit: 'dona' },
+            { id: 'cok_3', name: 'Gorilla Energy', price: 12000, unit: 'banka' },
+            { id: 'cok_4', name: 'Lipton Malina 1L', price: 11500, unit: 'dona' },
+            { id: 'cok_5', name: 'Adrenaline Rush 0.45L', price: 15000, unit: 'banka' }
+          ]
+        },
+        fruits: {
+          zone: 'entrance1',
+          badge: 'Kirish 1 zonasi',
+          title: "Yangi Mevalar, Sabzavotlar & Sovg'alar",
+          desc: "Yog'och yashiklardagi sarxil apelsin, olma, limon, kivi hamda yangi pomidor, bodring, kartoshka va sabzi.",
+          items: [
+            { id: 'fr_1', name: 'Apelsin (sarxil)', price: 24000, unit: 'kg' },
+            { id: 'fr_2', name: 'Olma', price: 18000, unit: 'kg' },
+            { id: 'fr_3', name: 'Kivi', price: 32000, unit: 'kg' },
+            { id: 'fr_4', name: 'Limon', price: 22000, unit: 'kg' },
+            { id: 'veg_1', name: 'Pomidor (sarxil)', price: 16000, unit: 'kg' },
+            { id: 'veg_2', name: 'Bodring', price: 14000, unit: 'kg' },
+            { id: 'veg_3', name: 'Kartoshka', price: 7500, unit: 'kg' },
+            { id: 'veg_4', name: 'Sabzi', price: 6500, unit: 'kg' },
+            { id: 'veg_5', name: 'Piyoz & Karam', price: 6000, unit: 'kg' },
+            { id: 'veg_6', name: "Bulg'or qalampiri & Baqlajon", price: 18000, unit: 'kg' }
+          ]
+        },
+        snacks_wall: {
+          zone: 'entrance1',
+          badge: "Sneklar & Chipslar",
+          title: "Lay's, XrusTeam & Kukuroz Javoni",
+          desc: "Kassa va КукуруБику orasidagi Lay's chipslari, XrusTeam (xurustiyashka), Cheetos va makkajo'xori sneklariga to'la javon.",
+          items: [
+            { id: 'snk_1', name: "Lay's Chips (katta)", price: 14000, unit: 'qadoq' },
+            { id: 'snk_2', name: 'XrusTeam (xurustiyashka)', price: 8000, unit: 'qadoq' },
+            { id: 'snk_3', name: "Kukuroz (jo'xori snek)", price: 7000, unit: 'qadoq' },
+            { id: 'snk_4', name: 'Cheetos / Doritos', price: 12000, unit: 'qadoq' }
+          ]
+        },
+        kukurubiku: {
+          zone: 'entrance1',
+          badge: 'Kirish 1 zonasi',
+          title: 'КукуруБику & Dena Stendi',
+          desc: "Zoom, Chik, Mazalino (10,000 so'm) jo'xori tayoqchalari va Dena sharbat qadoqlari.",
+          items: [
+            { id: 'kuk_1', name: 'КукуруБику Zoom / Chik', price: 10000, unit: 'quti' },
+            { id: 'kuk_2', name: 'Mazalino snek', price: 10000, unit: 'qadoq' },
+            { id: 'kuk_3', name: 'Dena Sharbat 1L', price: 12000, unit: 'dona' }
+          ]
+        },
+        artel_coolers: {
+          zone: 'entrance1',
+          badge: 'Ichki chap devor',
+          title: 'Artel & Muzlatilgan Mahsulotlar',
+          desc: "Artel sovutgichi, 3 eshikli ichimlik vitrinasi va oq muzlatilgan go'sht/kolbasa vitrinasi.",
+          items: [
+            { id: 'art_1', name: 'Sut 1L', price: 12000, unit: 'dona' },
+            { id: 'art_2', name: 'Kolbasa / Sosiska', price: 48000, unit: 'kg' },
+            { id: 'art_3', name: 'Smetana / Yogurt', price: 14000, unit: 'dona' }
+          ]
+        },
+        chocolates: {
+          zone: 'grocery',
+          badge: 'Shokolad vitrinasi',
+          title: "Milka, KitKat, Mars, M&M's",
+          desc: "Oq sovutgich yonidagi shokolad va konfet javoni: Milka, KitKat, Mars, Snickers, M&M's, Oreo.",
+          items: [
+            { id: 'cho_1', name: 'Milka Shokolad', price: 28000, unit: 'dona' },
+            { id: 'cho_2', name: 'KitKat / Mars / Snickers', price: 10000, unit: 'dona' },
+            { id: 'cho_3', name: "M&M's draje", price: 12000, unit: 'qadoq' },
+            { id: 'cho_4', name: 'Oreo pechene', price: 15000, unit: 'qadoq' }
+          ]
+        },
+        grocery_wall: {
+          zone: 'grocery',
+          badge: "Oziq-ovqat bo'limi",
+          title: "Crema, Sgushenka, Konservalar & Yog'",
+          desc: "Crema, Choco Cream, quyultirilgan sut, murabbo, tuzlama bankalar, kungaboqar yog'i va makaronlar.",
+          items: [
+            { id: 'gr_1', name: 'Crema / Choco Cream', price: 15000, unit: 'banka' },
+            { id: 'gr_2', name: "Kungaboqar yog'i 1L", price: 21000, unit: 'dona' },
+            { id: 'gr_3', name: 'Lancia Makaron 400g', price: 10000, unit: 'qadoq' },
+            { id: 'gr_4', name: 'Hot Lunch / Mivina lapsha', price: 8000, unit: 'dona' }
+          ]
+        },
+        roshen_gondola: {
+          zone: 'roshen',
+          badge: "Markaziy yo'lak",
+          title: 'ROSHEN Lovita, Pista & Tortiladigan Pechene',
+          desc: "Roshen Lovita (30,000), Foxy (12,000), Джинн semichka (18,000), Pringles, Анди tarozi va tortiladigan pechene/yong'oqlar.",
+          items: [
+            { id: 'ros_1', name: 'Roshen Lovita / Biscuit', price: 30000, unit: 'qadoq' },
+            { id: 'ros_2', name: 'Джинн Semichka', price: 18000, unit: 'qadoq' },
+            { id: 'ros_3', name: 'Tortiladigan pechene', price: 45000, unit: 'kg' },
+            { id: 'ros_4', name: "Aralash yong'oq va mayiz", price: 65000, unit: 'kg' }
+          ]
+        },
+        sweets_back: {
+          zone: 'roshen',
+          badge: 'Orqa devor • Shirinliklar',
+          title: 'Shirinliklar, Konfetlar & Pechenye Javoni',
+          desc: "Orqa devor bo'ylab oxirigacha cho'zilgan eng baland 6 qavatli shirinliklar, konfetlar, marmelad, vafli va shokoladlar javoni.",
+          items: [
+            { id: 'swt_1', name: 'Shokolad konfetlar assorti', price: 65000, unit: 'kg' },
+            { id: 'swt_2', name: 'Pechene & Vafli (Shirinliklar)', price: 38000, unit: 'kg' },
+            { id: 'swt_3', name: 'Marmelad & Zefir', price: 42000, unit: 'kg' },
+            { id: 'swt_4', name: "Tort & Pirojniy to'plami", price: 75000, unit: 'quti' }
+          ]
+        },
+        bakery: {
+          zone: 'roshen',
+          badge: 'Non & Pishiriqlar',
+          title: "НОН, Сладкая, Мохларойим & TA'MZOR",
+          desc: "Yangi tandir nonlar, Сладкая / Мохларойим pishiriqlari, TA'MZOR Original (55,000) va Fuse Tea stendi.",
+          items: [
+            { id: 'bak_1', name: 'Tandir Non', price: 5000, unit: 'dona' },
+            { id: 'bak_2', name: 'Мохларойим / Сладкая pishiriq', price: 28000, unit: 'qadoq' },
+            { id: 'bak_3', name: "TA'MZOR Original semichka", price: 55000, unit: 'qadoq' },
+            { id: 'bak_4', name: 'Fuse Tea 1L', price: 12000, unit: 'dona' }
+          ]
+        },
+        freezers: {
+          zone: 'freezers',
+          badge: 'Muzlatgich & Ichimliklar',
+          title: 'Samad, IMMER, Fresh Bar, Red Bull & Jaguar',
+          desc: "Samad va IMMER muzlatgichlari, Fresh Bar (12,000), Jaguar (10,000), Red Bull (24,000), Сочная Долина (14,000), Viko (20,000).",
+          items: [
+            { id: 'frz_1', name: 'Samad Muzqaymoq', price: 28000, unit: 'quti' },
+            { id: 'frz_2', name: 'Fresh Bar / Jaguar', price: 12000, unit: 'banka' },
+            { id: 'frz_3', name: 'Red Bull 0.25L', price: 24000, unit: 'banka' },
+            { id: 'frz_4', name: 'Сочная Долина / Viko 1L', price: 14000, unit: 'dona' }
+          ]
+        },
+        parfimeriya: {
+          zone: 'freezers',
+          badge: "Parfimeriya & Kosmetika",
+          title: "Parfimeriya, Atirlar & Kosmetika Bo'limi",
+          desc: "O'ng devor bo'ylab oxirigacha cho'zilgan atirlar, dezodorantlar, yuz/qo'l kremlari, soch bo'yoqlari va kosmetika javoni.",
+          items: [
+            { id: 'par_1', name: 'Atir / Parfyum (Ayollar & Erkaklar)', price: 120000, unit: 'dona' },
+            { id: 'par_2', name: 'Dezodorant (Nivea / Rexona / Axe)', price: 32000, unit: 'dona' },
+            { id: 'par_3', name: "Yuz va qo'l kremi", price: 28000, unit: 'dona' },
+            { id: 'par_4', name: "Soch bo'yog'i & Kosmetika", price: 25000, unit: 'dona' }
+          ]
+        },
+        hygiene: {
+          zone: 'freezers',
+          badge: "Gigiyena & Uy-ro'zg'or",
+          title: 'Persil, Tide, Fairy, LaLaku, Dielux & YoYoki',
+          desc: "Decor/Atlas qog'ozlar, Dielux, Netti, YoYoki, LaLaku mama, Persil, Tide, Fairy, Nivea va shampunlar.",
+          items: [
+            { id: 'hyg_1', name: 'LaLaku / YoYoki tagliklari', price: 85000, unit: 'qadoq' },
+            { id: 'hyg_2', name: 'Persil / Tide kir yuvish kukuni', price: 42000, unit: 'qadoq' },
+            { id: 'hyg_3', name: 'Fairy idish yuvish geli', price: 22000, unit: 'dona' },
+            { id: 'hyg_4', name: 'Nivea / Shampun', price: 40000, unit: 'dona' },
+            { id: 'hyg_5', name: "Tualet qog'ozi (Decor / Atlas 8 dona)", price: 24000, unit: 'qadoq' }
+          ]
+        },
+        water_zone: {
+          zone: 'cashier',
+          badge: 'Kirish 2 zonasi',
+          title: '5L Suvlar & Sneklar',
+          desc: "Kirish 2 yonidagi 5L ko'k suv idishlari, 1.5L suv bloklari va Grizzly / Cheers / Grenki chipslari.",
+          items: [
+            { id: 'wat_1', name: 'Gazsiz suv 5L', price: 9000, unit: 'dona' },
+            { id: 'wat_2', name: 'Mineral suv 1.5L (6 dona)', price: 21000, unit: 'blok' },
+            { id: 'wat_3', name: 'Grenki / Cheers / Grizzly', price: 10000, unit: 'qadoq' }
+          ]
+        },
+        chargers_meat: {
+          zone: 'cashier',
+          badge: "Aksessuarlar & Muzlatilgan Go'sht",
+          title: "Zaryadchiklar, Chuchvara, Mol va Qo'y Go'shti",
+          desc: "Kassa va Kirish 2 oralig'ida yuqorida telefon zaryadchiklari va kabellar javoni, pastida esa Chuchvara, Mol go'shti va Qo'y go'shti muzlatgichi.",
+          items: [
+            { id: 'chg_1', name: 'Tez zaryadlovchi (Type-C / Lightning)', price: 45000, unit: 'dona' },
+            { id: 'chg_2', name: 'USB kabel & Naushnik', price: 25000, unit: 'dona' },
+            { id: 'mt_1', name: 'Chuchvara (Muzlatilgan)', price: 32000, unit: 'qadoq' },
+            { id: 'mt_2', name: "Mol go'shti (Muzlatilgan)", price: 98000, unit: 'kg' },
+            { id: 'mt_3', name: "Qo'y go'shti (Muzlatilgan)", price: 105000, unit: 'kg' }
+          ]
+        },
+        cashier: {
+          zone: 'cashier',
+          badge: 'Kassa & Hayvonlar ozuqasi',
+          title: 'GEOLOG MARKET Kassasi, Tuxum & PawPicks',
+          desc: "Kassa peshtaxtasi, tuxum lotoklari, PawPicks mushuk ozuqasi, telefon aksessuarlari va yuqori javonda yumshoq ayiqchalar.",
+          items: [
+            { id: 'cas_1', name: 'Tuxum (30 dona lotok)', price: 45000, unit: 'lotok' },
+            { id: 'cas_2', name: 'PawPicks Premium ozuqa', price: 42000, unit: 'qadoq' },
+            { id: 'cas_3', name: "Yumshoq ayiqcha (sovg'a)", price: 95000, unit: 'dona' },
+            { id: 'cas_4', name: "Bolalar o'yinchoqlari (mashina / to'plam)", price: 65000, unit: 'dona' }
+          ]
+        }
+      };
+
+      // RENDERER & STUDIO LIGHTING
+      const wrap = document.getElementById('canvas-wrap');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xe8eef7);
+      scene.fog = new THREE.FogExp2(0xe8eef7, 0.0075);
+
+      const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 180);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      wrap.appendChild(renderer.domElement);
+
+      const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+      function createEnvMap() {
+        const envScene = new THREE.Scene();
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 128);
+        g.addColorStop(0, '#bae6fd');
+        g.addColorStop(0.5, '#ffffff');
+        g.addColorStop(0.55, '#94a3b8');
+        g.addColorStop(1, '#334155');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 128);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        envScene.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide })));
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const rt = pmrem.fromScene(envScene, 0.04);
+        pmrem.dispose();
+        return rt.texture;
+      }
+      scene.environment = createEnvMap();
+
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x64748b, 0.95);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.1);
+      sunLight.position.set(16, 26, 20);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.near = 2;
+      sunLight.shadow.camera.far = 70;
+      sunLight.shadow.camera.left = -22;
+      sunLight.shadow.camera.right = 22;
+      sunLight.shadow.camera.top = 22;
+      sunLight.shadow.camera.bottom = -22;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      [[-5.5, 3.85, 2], [-5.5, 3.85, -4.5], [0, 3.85, -2.5], [5.2, 3.85, -4], [5.2, 3.85, 2]].forEach(([x, y, z]) => {
+        const pl = new THREE.PointLight(0xf8fafc, 0.7, 15, 1.4);
+        pl.position.set(x, y, z);
+        scene.add(pl);
+      });
+
+      function makeTextTexture(text, bg, fg, w = 512, h = 128, fontSize = 54, sub = '') {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = fg;
+        ctx.font = `800 ${fontSize}px Inter, Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, w / 2, sub ? h * 0.40 : h / 2);
+        if (sub) {
+          ctx.font = `700 ${Math.round(fontSize * 0.42)}px Inter, Arial, sans-serif`;
+          ctx.fillText(sub, w / 2, h * 0.74);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function makeCorrugatedTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        for (let x = 0; x < 256; x += 8) {
+          const g = ctx.createLinearGradient(x, 0, x + 8, 0);
+          g.addColorStop(0, '#1e222a');
+          g.addColorStop(0.5, '#333844');
+          g.addColorStop(1, '#181b22');
+          ctx.fillStyle = g;
+          ctx.fillRect(x, 0, 8, 256);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(14, 2);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function makeConcreteTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#b0b5be';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 1200; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+          ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+        }
+        ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(0, 0, 128, 128);
+        ctx.strokeRect(128, 128, 128, 128);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(10, 8);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function makeTileTexture(colorA, colorB, repeatsX, repeatsY) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = colorA;
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = colorB;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(1, 1, 126, 126);
+        ctx.strokeRect(129, 1, 126, 126);
+        ctx.strokeRect(1, 129, 126, 126);
+        ctx.strokeRect(129, 129, 126, 126);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatsX, repeatsY);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function makeWoodPlankTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#c8a173';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 32) {
+          ctx.fillStyle = y % 64 === 0 ? '#be9464' : '#d2ac7e';
+          ctx.fillRect(0, y, 256, 30);
+          ctx.fillStyle = 'rgba(80,45,15,0.2)';
+          ctx.fillRect(0, y + 30, 256, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(5, 8);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function makeAwningTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(0, 0, 512, 128);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'italic 800 32px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Coca-Cola', 128, 66);
+        ctx.fillText('Coca-Cola', 384, 66);
+        ctx.fillStyle = '#991b1b';
+        for (let i = 0; i < 16; i++) {
+          ctx.beginPath();
+          ctx.arc(i * 32 + 16, 128, 16, Math.PI, 0);
+          ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.repeat.set(6, 1);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      const interactables = [];
+      const doors = [];
+      const emissiveNeon = [];
+
+      function tagObject(obj, catalogKey, label) {
+        obj.traverse(ch => {
+          if (ch.isMesh) {
+            ch.userData.catalogKey = catalogKey;
+            ch.userData.label = label;
+            interactables.push(ch);
+          }
+        });
+      }
+
+      // Ground & Trees
+      const sidewalk = new THREE.Mesh(
+        new THREE.BoxGeometry(38, 0.24, 24),
+        new THREE.MeshStandardMaterial({ map: makeConcreteTexture(), roughness: 0.85 })
+      );
+      sidewalk.position.set(0, -0.12, 6);
+      sidewalk.receiveShadow = true;
+      scene.add(sidewalk);
+
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(38, 0.16, 0.35), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 }));
+      curb.position.set(0, 0.02, 14.2);
+      scene.add(curb);
+
+      const road = new THREE.Mesh(new THREE.BoxGeometry(40, 0.14, 9), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 }));
+      road.position.set(0, -0.12, 18.8);
+      road.receiveShadow = true;
+      scene.add(road);
+
+      [-11.5, 11.2].forEach(tx => {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.95 }));
+        trunk.position.set(tx, 1.6, 13.0);
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 1), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 }));
+        crown.position.set(tx, 3.4, 13.0);
+        scene.add(trunk, crown);
+      });
+
+      // Floors, Walls, Ceiling
+      const leftFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(10, 15),
+        new THREE.MeshStandardMaterial({ map: makeTileTexture('#f8fafc', '#cbd5e1', 10, 15), roughness: 0.14, metalness: 0.1 })
+      );
+      leftFloor.rotation.x = -Math.PI / 2;
+      leftFloor.position.set(-4, 0.012, -1.5);
+      leftFloor.receiveShadow = true;
+      scene.add(leftFloor);
+
+      const rightFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(8, 15),
+        new THREE.MeshStandardMaterial({ map: makeWoodPlankTexture(), roughness: 0.38 })
+      );
+      rightFloor.rotation.x = -Math.PI / 2;
+      rightFloor.position.set(5, 0.012, -1.5);
+      rightFloor.receiveShadow = true;
+      scene.add(rightFloor);
+
+      const corrugatedMat = new THREE.MeshStandardMaterial({ map: makeCorrugatedTexture(), roughness: 0.45, metalness: 0.38 });
+      const innerWallMat = new THREE.MeshStandardMaterial({ color: 0x262932, roughness: 0.72 });
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(18.2, 4.4, 0.3), innerWallMat);
+      backWall.position.set(0, 2.2, -9.1);
+      scene.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.4, 15.2), innerWallMat);
+      leftWall.position.set(-9.1, 2.2, -1.5);
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.4, 15.2), innerWallMat);
+      rightWall.position.set(9.1, 2.2, -1.5);
+      scene.add(rightWall);
+
+      const ceiling = new THREE.Mesh(new THREE.BoxGeometry(18.4, 0.25, 15.4), new THREE.MeshStandardMaterial({ color: 0x16181f, roughness: 0.9 }));
+      ceiling.position.set(0, 4.35, -1.5);
+      scene.add(ceiling);
+
+      for (let x = -6.5; x <= 6.5; x += 3.25) {
+        for (let z = -6.5; z <= 3.5; z += 4.5) {
+          const fixture = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 2.4), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+          fixture.position.set(x, 4.21, z);
+          scene.add(fixture);
+        }
+      }
+
+      const frontLeftWall = new THREE.Mesh(new THREE.BoxGeometry(2.4, 4.4, 0.3), corrugatedMat);
+      frontLeftWall.position.set(-7.9, 2.2, 6);
+      scene.add(frontLeftWall);
+
+      const frontMidWall = new THREE.Mesh(new THREE.BoxGeometry(8.2, 4.4, 0.3), corrugatedMat);
+      frontMidWall.position.set(0, 2.2, 6);
+      scene.add(frontMidWall);
+
+      const frontRightWall = new THREE.Mesh(new THREE.BoxGeometry(2.4, 4.4, 0.3), corrugatedMat);
+      frontRightWall.position.set(7.9, 2.2, 6);
+      scene.add(frontRightWall);
+
+      [-5.5, 5.5].forEach(ex => {
+        const transom = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 0.3), corrugatedMat);
+        transom.position.set(ex, 3.7, 6);
+        scene.add(transom);
+      });
+
+      const signMat = new THREE.MeshStandardMaterial({
+        map: makeTextTexture('GEOLOG  🛒  MARKET', '#181b22', '#ef4444', 1024, 192, 74, ''),
+        emissive: 0xef4444,
+        emissiveIntensity: 0.32,
+        roughness: 0.35
+      });
+      emissiveNeon.push(signMat);
+      const roofSign = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.35, 0.35), signMat);
+      roofSign.position.set(-0.5, 5.1, 6.1);
+      roofSign.castShadow = true;
+      scene.add(roofSign);
+
+      const awning = new THREE.Mesh(
+        new THREE.BoxGeometry(19.2, 0.1, 1.9),
+        new THREE.MeshStandardMaterial({ map: makeAwningTexture(), roughness: 0.55, side: THREE.DoubleSide })
+      );
+      awning.position.set(0, 3.65, 6.9);
+      awning.rotation.x = 0.28;
+      awning.castShadow = true;
+      scene.add(awning);
+
+      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      for (let i = -8.5; i <= 8.5; i += 1.4) {
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), bulbMat);
+        bulb.position.set(i, 4.65 + Math.sin(i * 0.6) * 0.14, 8.2);
+        scene.add(bulb);
+      }
+
+      // Doors
+      function createDoubleDoor(cx, cz, label) {
+        const group = new THREE.Group();
+        group.position.set(cx, 0, cz);
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.55, roughness: 0.35 });
+        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.25, roughness: 0.04, metalness: 0.1 });
+
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.1, 0.16), frameMat);
+        topBar.position.set(0, 2.95, 0);
+        const lPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.0, 0.16), frameMat);
+        lPost.position.set(-1.38, 1.5, 0);
+        const rPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.0, 0.16), frameMat);
+        rPost.position.set(1.38, 1.5, 0);
+        const mat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.03, 1.0), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.95 }));
+        mat.position.set(0, 0.015, 0.7);
+        group.add(topBar, lPost, rPost, mat);
+
+        const leftPivot = new THREE.Group();
+        leftPivot.position.set(-1.32, 0, 0);
+        const lLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.88, 0.06), glassMat);
+        lLeaf.position.set(0.65, 1.44, 0);
+        const lHandle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.38, 0.16), frameMat);
+        lHandle.position.set(1.16, 1.25, 0.06);
+        leftPivot.add(lLeaf, lHandle);
+
+        const rightPivot = new THREE.Group();
+        rightPivot.position.set(1.32, 0, 0);
+        const rLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.88, 0.06), glassMat);
+        rLeaf.position.set(-0.65, 1.44, 0);
+        const rHandle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.38, 0.16), frameMat);
+        rHandle.position.set(-1.16, 1.25, 0.06);
+        rightPivot.add(rLeaf, rHandle);
+
+        group.add(leftPivot, rightPivot);
+        scene.add(group);
+
+        const doorObj = { leftPivot, rightPivot, open: false, progress: 0 };
+        doors.push(doorObj);
+        [lLeaf, lHandle, rLeaf, rHandle].forEach(m => {
+          m.userData.doorObj = doorObj;
+          m.userData.label = label + ' (Ochish/Yopish)';
+          interactables.push(m);
+        });
+      }
+      createDoubleDoor(-5.5, 6.0, 'Kirish 1 eshigi');
+      createDoubleDoor(5.5, 6.0, 'Kirish 2 eshigi');
+
+      // Glass Cooler Builder
+      const bottleGeo = new THREE.CylinderGeometry(0.042, 0.045, 0.22, 8);
+      function buildGlassCooler(x, z, rotY, bodyColor, ledColor, headerText, headerBg, headerFg, bottleColors) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        g.rotation.y = rotY;
+
+        const cabMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.35, metalness: 0.25 });
+        const innerMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 });
+        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.22, roughness: 0.04 });
+
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.76, 2.15, 0.08), cabMat);
+        back.position.set(0, 1.08, -0.32);
+        const lSide = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.15, 0.72), cabMat);
+        lSide.position.set(-0.35, 1.08, 0);
+        const rSide = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.15, 0.72), cabMat);
+        rSide.position.set(0.35, 1.08, 0);
+        const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.26, 0.74), cabMat);
+        topCap.position.set(0, 2.02, 0);
+        const botBase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.24, 0.74), cabMat);
+        botBase.position.set(0, 0.12, 0);
+        const innerBack = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 1.65), innerMat);
+        innerBack.position.set(0, 1.06, -0.27);
+        g.add(back, lSide, rSide, topCap, botBase, innerBack);
+
+        const header = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.68, 0.22),
+          new THREE.MeshStandardMaterial({ map: makeTextTexture(headerText, headerBg, headerFg, 256, 64, 30), emissive: ledColor, emissiveIntensity: 0.35 })
+        );
+        header.position.set(0, 2.02, 0.38);
+        emissiveNeon.push(header.material);
+        g.add(header);
+
+        const ledMat = new THREE.MeshBasicMaterial({ color: ledColor });
+        [-0.33, 0.33].forEach(lx => {
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.65, 0.03), ledMat);
+          strip.position.set(lx, 1.06, 0.35);
+          g.add(strip);
+        });
+
+        const shelfMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.5, roughness: 0.3 });
+        for (let sy = 0.42; sy <= 1.62; sy += 0.4) {
+          const sh = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.02, 0.55), shelfMat);
+          sh.position.set(0, sy, 0);
+          g.add(sh);
+          for (let bx = -0.22; bx <= 0.22; bx += 0.11) {
+            const bCol = bottleColors[Math.abs(Math.round(bx * 10 + sy * 5)) % bottleColors.length];
+            const bMesh = new THREE.Mesh(bottleGeo, new THREE.MeshStandardMaterial({ color: bCol, roughness: 0.2 }));
+            bMesh.position.set(bx, sy + 0.12, 0.12);
+            const bMeshBack = bMesh.clone();
+            bMeshBack.position.z = -0.06;
+            g.add(bMesh, bMeshBack);
+          }
+        }
+
+        const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(0.66, 1.64, 0.03), glassMat);
+        doorGlass.position.set(0, 1.06, 0.34);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.4, 0.05), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6 }));
+        handle.position.set(0.27, 1.06, 0.37);
+        g.add(doorGlass, handle);
+        return g;
+      }
+
+      // EXTERIOR LINEUP
+      const paynetGroup = new THREE.Group();
+      const paynetBody = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.75, 0.55), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.35 }));
+      paynetBody.position.y = 0.88;
+      const paynetScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.46, 0.42),
+        new THREE.MeshBasicMaterial({ map: makeTextTexture('QULAY PUL', '#065f46', '#fde047', 256, 256, 34, 'UH / PAYNET') })
+      );
+      paynetScreen.position.set(0, 1.28, 0.28);
+      paynetScreen.rotation.x = -0.15;
+      paynetGroup.add(paynetBody, paynetScreen);
+      paynetGroup.position.set(-8.65, 0, 7.15);
+      scene.add(paynetGroup);
+      tagObject(paynetGroup, 'paynet', 'QULAY PUL / UH Terminal');
+
+      const pepsiGroup = new THREE.Group();
+      pepsiGroup.add(buildGlassCooler(-7.75, 6.65, 0, 0x0f172a, 0x3b82f6, 'PEPSI', '#1d4ed8', '#ffffff', [0x1d4ed8, 0x0ea5e9, 0x22c55e, 0xf97316]));
+      pepsiGroup.add(buildGlassCooler(-6.95, 6.65, 0, 0x0f172a, 0x3b82f6, 'PEPSI', '#1d4ed8', '#ffffff', [0x1d4ed8, 0xfacc15, 0xef4444, 0x38bdf8]));
+      scene.add(pepsiGroup);
+      tagObject(pepsiGroup, 'pepsi_cooler', 'Pepsi Sovutgichlari');
+
+      const trash = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.72, 12), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 }));
+      trash.position.set(-4.2, 0.36, 6.6);
+      scene.add(trash);
+
+      const cokeGroup = new THREE.Group();
+      const cokeStand = new THREE.Mesh(
+        new THREE.BoxGeometry(0.6, 1.55, 0.52),
+        new THREE.MeshStandardMaterial({ map: makeTextTexture('Coca-Cola', '#dc2626', '#ffffff', 256, 512, 36, 'Stend') })
+      );
+      cokeStand.position.set(-3.5, 0.78, 6.75);
+      cokeGroup.add(cokeStand);
+
+      [-2.45, -1.65, -0.85].forEach(cx => {
+        cokeGroup.add(buildGlassCooler(cx, 6.65, 0, 0xdc2626, 0xef4444, 'Coca-Cola', '#b91c1c', '#ffffff', [0xdc2626, 0xf97316, 0x22c55e, 0xfacc15]));
+      });
+      cokeGroup.add(buildGlassCooler(-0.05, 6.65, 0, 0xe2e8f0, 0xef4444, 'MUZ', '#dc2626', '#ffffff', [0xef4444, 0x22c55e, 0x0ea5e9]));
+      cokeGroup.add(buildGlassCooler(0.75, 6.65, 0, 0x0284c7, 0x38bdf8, 'GORILLA', '#0f172a', '#38bdf8', [0x22c55e, 0xfacc15, 0x0ea5e9]));
+      cokeGroup.add(buildGlassCooler(1.55, 6.65, 0, 0x111827, 0xf472b6, 'SAKURA', '#18181b', '#f472b6', [0xf472b6, 0x22c55e, 0xfacc15]));
+
+      const clawBody = new THREE.Mesh(new THREE.BoxGeometry(0.82, 2.05, 0.78), new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.35 }));
+      clawBody.position.set(2.4, 1.02, 6.65);
+      const clawHeader = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.25), new THREE.MeshBasicMaterial({ map: makeTextTexture('PLAYMAX', '#0284c7', '#fde047', 256, 64, 32) }));
+      clawHeader.position.set(2.4, 1.9, 7.05);
+      cokeGroup.add(clawBody, clawHeader);
+
+      cokeGroup.add(buildGlassCooler(3.3, 6.65, 0, 0xfacc15, 0xfde047, 'Lipton MALINA', '#eab308', '#dc2626', [0xfacc15, 0xf43f5e, 0x22c55e]));
+      cokeGroup.add(buildGlassCooler(7.45, 6.65, 0, 0x09090b, 0xf59e0b, 'Adrenaline RUSH', '#111827', '#facc15', [0x111827, 0xf59e0b, 0xef4444]));
+
+      scene.add(cokeGroup);
+      tagObject(cokeGroup, 'coke_coolers', 'Coca-Cola, Gorilla, Sakura, Lipton & Adrenaline');
+
+      const poster = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 1.9, 0.08),
+        new THREE.MeshStandardMaterial({ map: makeTextTexture('GEOLOG MARKET', '#f8fafc', '#dc2626', 512, 512, 42, 'Mevalar & Oziq-ovqat') })
+      );
+      poster.position.set(8.55, 1.7, 6.2);
+      scene.add(poster);
+
+      // SHELF BUILDER
+      const prodBoxGeo = new THREE.BoxGeometry(0.14, 0.22, 0.14);
+      const prodCanGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.18, 8);
+      const prodPalette = [0xef4444, 0xf59e0b, 0x10b981, 0x3b82f6, 0xec4899, 0xa855f7, 0xfacc15, 0xf8fafc];
+
+      function buildShelfRack(x, z, lengthZ, widthX, rotY, tiers = 4) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        g.rotation.y = rotY;
+        const metalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.5 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.4 });
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.2, lengthZ), metalMat);
+        back.position.set(0, 1.1, 0);
+        g.add(back);
+
+        for (let t = 0; t < tiers; t++) {
+          const sy = 0.28 + t * 0.48;
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(widthX, 0.035, lengthZ), metalMat);
+          shelf.position.set(0, sy, 0);
+          const trim = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.038, lengthZ), trimMat);
+          trim.position.set(widthX / 2, sy, 0);
+          g.add(shelf, trim);
+          const count = Math.floor(lengthZ / 0.24);
+          for (let i = 0; i < count; i++) {
+            const pz = -lengthZ / 2 + 0.16 + i * 0.24;
+            const col = prodPalette[(t * 7 + i * 3) % prodPalette.length];
+            const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 });
+            const isCan = (t + i) % 2 === 0;
+            const item = new THREE.Mesh(isCan ? prodCanGeo : prodBoxGeo, mat);
+            item.position.set(widthX * 0.25, sy + (isCan ? 0.11 : 0.13), pz);
+            g.add(item);
+          }
+        }
+        return g;
+      }
+
+      // INTERIOR ZONES
+      const fruitGroup = new THREE.Group();
+      const crateMat = new THREE.MeshStandardMaterial({ color: 0xd9b382, roughness: 0.85 });
+      [
+        { pos: [-7.65, 0.28, 4.14], col: 0xf97316, r: 0.082 },
+        { pos: [-6.75, 0.28, 4.14], col: 0xef4444, r: 0.08 }
+      ].forEach(({ pos, col, r }) => {
+        const [fx, fy, fz] = pos;
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.56, 0.68), crateMat);
+        crate.position.set(fx, fy, fz);
+        fruitGroup.add(crate);
+        const fMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.32 });
+        for (let a = -0.24; a <= 0.24; a += 0.16) {
+          for (let b = -0.18; b <= 0.18; b += 0.18) {
+            const sp = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 10), fMat);
+            sp.position.set(fx + a, fy + 0.31, fz + b);
+            fruitGroup.add(sp);
+          }
+        }
+      });
+      // 2 qavatli Sabzavot yashiklari (pastda 2 ta, ustida yana 2 ta)
+      [
+        { pos: [-7.65, 0.28, 4.92], type: 'tomato_carrot' },
+        { pos: [-6.75, 0.28, 4.92], type: 'cucumber_potato' }
+      ].forEach(({ pos, type }) => {
+        const [vx, vy, vz] = pos;
+        const vCrate = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.56, 0.68), crateMat);
+        vCrate.position.set(vx, vy, vz);
+        fruitGroup.add(vCrate);
+        if (type === 'tomato_carrot') {
+          const tomMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.28 });
+          const carMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 });
+          for (let a = -0.24; a <= 0.24; a += 0.16) {
+            for (let b = -0.20; b <= -0.02; b += 0.16) {
+              const tom = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), tomMat);
+              tom.position.set(vx + a, vy + 0.31, vz + b);
+              fruitGroup.add(tom);
+            }
+            const car = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.018, 0.20, 8), carMat);
+            car.rotation.x = Math.PI / 2;
+            car.position.set(vx + a, vy + 0.30, vz + 0.14);
+            fruitGroup.add(car);
+          }
+        } else {
+          const cucMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.35 });
+          const potMat = new THREE.MeshStandardMaterial({ color: 0xb48a5a, roughness: 0.7 });
+          for (let a = -0.24; a <= 0.24; a += 0.16) {
+            const cuc = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.22, 8), cucMat);
+            cuc.rotation.x = Math.PI / 2;
+            cuc.position.set(vx + a, vy + 0.30, vz - 0.14);
+            fruitGroup.add(cuc);
+            for (let b = 0.04; b <= 0.20; b += 0.16) {
+              const pot = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), potMat);
+              pot.scale.set(1.2, 0.85, 1.0);
+              pot.position.set(vx + a, vy + 0.30, vz + b);
+              fruitGroup.add(pot);
+            }
+          }
+        }
+      });
+
+      // Ustki qavat: yana 2 ta Sabzavot karobkasi (Piyoz & Karam, Bulg'or qalampiri & Baqlajon)
+      [
+        { pos: [-7.65, 0.84, 5.44], type: 'onion_cabbage' },
+        { pos: [-6.75, 0.84, 5.44], type: 'pepper_eggplant' }
+      ].forEach(({ pos, type }) => {
+        const [vx, vy, vz] = pos;
+        const riser = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.56, 0.64), crateMat);
+        riser.position.set(vx, 0.28, vz);
+        const topCrate = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.54, 0.64), crateMat);
+        topCrate.position.set(vx, vy, vz);
+        fruitGroup.add(riser, topCrate);
+        if (type === 'onion_cabbage') {
+          const oniMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.45 });
+          const cabMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.5 });
+          for (let a = -0.24; a <= 0.24; a += 0.16) {
+            const oni = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), oniMat);
+            oni.position.set(vx + a, vy + 0.30, vz - 0.12);
+            fruitGroup.add(oni);
+          }
+          for (let a = -0.20; a <= 0.20; a += 0.20) {
+            const cab = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), cabMat);
+            cab.position.set(vx + a, vy + 0.31, vz + 0.12);
+            fruitGroup.add(cab);
+          }
+        } else {
+          const pepMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.3 });
+          const eggMat = new THREE.MeshStandardMaterial({ color: 0x581c87, roughness: 0.32 });
+          for (let a = -0.24; a <= 0.24; a += 0.16) {
+            const pep = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), pepMat);
+            pep.position.set(vx + a, vy + 0.30, vz - 0.12);
+            fruitGroup.add(pep);
+            const egg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.045, 0.20, 8), eggMat);
+            egg.rotation.x = Math.PI / 2;
+            egg.position.set(vx + a, vy + 0.30, vz + 0.12);
+            fruitGroup.add(egg);
+          }
+        }
+      });
+      scene.add(fruitGroup);
+      tagObject(fruitGroup, 'fruits', "Yangi Mevalar & Sabzavotlar");
+
+      const kukuStand = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 1.9, 0.5),
+        new THREE.MeshStandardMaterial({ map: makeTextTexture('КукуруБику', '#dc2626', '#fde047', 256, 512, 34, "10,000 so'm") })
+      );
+      kukuStand.position.set(-3.7, 0.95, 5.1);
+      scene.add(kukuStand);
+      tagObject(kukuStand, 'kukurubiku', 'КукуруБику & Dena Stendi');
+
+      // Full Snack Shelf: Lay's, XrusTeam & Kukuroz (between Kassa and Kukurubiku)
+      const snackWallGroup = new THREE.Group();
+      const snackRack = buildShelfRack(-2.25, 5.55, 2.0, 0.65, Math.PI / 2, 5);
+      // Extra front-row colorful snack packs (Lay's, XrusTeam, Kukuroz)
+      const snackBagGeo = new THREE.BoxGeometry(0.16, 0.28, 0.10);
+      const snackColors = [0xfacc15, 0xef4444, 0x22c55e, 0x3b82f6, 0xa855f7, 0xf97316];
+      for (let t = 0; t < 5; t++) {
+        const sy = 0.28 + t * 0.48;
+        for (let sx = -3.1; sx <= -1.4; sx += 0.21) {
+          const bag = new THREE.Mesh(snackBagGeo, new THREE.MeshStandardMaterial({ color: snackColors[Math.abs(Math.round(sx * 10 + t)) % snackColors.length], roughness: 0.35 }));
+          bag.position.set(sx, sy + 0.16, 5.32);
+          snackWallGroup.add(bag);
+        }
+      }
+      const snackHeader = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.95, 0.34),
+        new THREE.MeshBasicMaterial({ map: makeTextTexture("LAY'S • XRUSTEAM • KUKUROZ", '#eab308', '#dc2626', 512, 80, 28) })
+      );
+      snackHeader.rotation.y = Math.PI;
+      snackHeader.position.set(-2.25, 2.48, 5.22);
+      snackWallGroup.add(snackRack, snackHeader);
+      scene.add(snackWallGroup);
+      tagObject(snackWallGroup, 'snacks_wall', "Lay's, XrusTeam & Kukuroz Javoni");
+
+      const artelGroup = new THREE.Group();
+      for (let z = 4.6; z >= -2.4; z -= 1.0) {
+        artelGroup.add(buildGlassCooler(-8.4, z, Math.PI / 2, 0x1e293b, 0x38bdf8, 'artel', '#0f172a', '#4ade80', [0xf8fafc, 0xf97316, 0x22c55e, 0x3b82f6]));
+      }
+      scene.add(artelGroup);
+      tagObject(artelGroup, 'artel_coolers', 'Artel & Sut Sovutgichlari');
+
+      const chocGroup = new THREE.Group();
+      chocGroup.add(buildShelfRack(-8.55, -3.5, 2.2, 0.75, 0, 4));
+      const chocSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.0, 0.3),
+        new THREE.MeshBasicMaterial({ map: makeTextTexture('MILKA • KITKAT • MARS', '#581c87', '#fef08a', 512, 64, 28) })
+      );
+      chocSign.rotation.y = Math.PI / 2;
+      chocSign.position.set(-8.15, 2.35, -3.5);
+      chocGroup.add(chocSign);
+      scene.add(chocGroup);
+      tagObject(chocGroup, 'chocolates', "Milka, KitKat, Mars & M&M's");
+
+      const groceryWallGroup = new THREE.Group();
+      groceryWallGroup.add(buildShelfRack(-8.55, -6.7, 4.0, 0.75, 0, 4));
+      scene.add(groceryWallGroup);
+      tagObject(groceryWallGroup, 'grocery_wall', 'Crema, Konservalar & Oziq-ovqat');
+
+      const gondolaGroup = new THREE.Group();
+      gondolaGroup.add(buildShelfRack(-3.45, -2.5, 5.4, 0.65, 0, 4));
+      gondolaGroup.add(buildShelfRack(-4.15, -2.5, 5.4, 0.65, Math.PI, 4));
+      const roshenStand = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 1.95, 0.48),
+        new THREE.MeshStandardMaterial({ map: makeTextTexture('ROSHEN', '#3b0764', '#f8fafc', 256, 512, 42, 'Lovita • 30,000') })
+      );
+      roshenStand.position.set(-3.8, 0.98, 0.55);
+      const scaleBase = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.7), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      scaleBase.position.set(-3.8, 0.42, 1.35);
+      const scalePan = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.36), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7 }));
+      scalePan.position.set(-3.8, 0.89, 1.35);
+      gondolaGroup.add(roshenStand, scaleBase, scalePan);
+      scene.add(gondolaGroup);
+      tagObject(gondolaGroup, 'roshen_gondola', 'ROSHEN Lovita, Pista & Pechene');
+
+      // Tall 6-tier Sweets Shelf along the back-left wall (x = -7.9 to -1.7, z = -8.55)
+      const sweetsBackGroup = new THREE.Group();
+      sweetsBackGroup.add(buildShelfRack(-4.8, -8.55, 6.2, 0.72, -Math.PI / 2, 6));
+      const sweetBoxGeo = new THREE.BoxGeometry(0.18, 0.24, 0.14);
+      const sweetColors = [0xec4899, 0xfacc15, 0x8b5cf6, 0xef4444, 0x38bdf8, 0xf97316, 0x22c55e];
+      for (let t = 0; t < 6; t++) {
+        const sy = 0.28 + t * 0.48;
+        for (let sx = -7.7; sx <= -1.9; sx += 0.28) {
+          const sb = new THREE.Mesh(sweetBoxGeo, new THREE.MeshStandardMaterial({ color: sweetColors[Math.abs(Math.round(sx * 10 + t * 3)) % sweetColors.length], roughness: 0.32 }));
+          sb.position.set(sx, sy + 0.14, -8.30);
+          sweetsBackGroup.add(sb);
+        }
+      }
+      const sweetsHeader = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.8, 0.40),
+        new THREE.MeshBasicMaterial({ map: makeTextTexture('SHIRINLIKLAR • KONFETLAR • PECHENYE', '#be185d', '#fef08a', 1024, 80, 34) })
+      );
+      sweetsHeader.position.set(-4.8, 3.08, -8.18);
+      sweetsBackGroup.add(sweetsHeader);
+      scene.add(sweetsBackGroup);
+      tagObject(sweetsBackGroup, 'sweets_back', 'Shirinliklar & Konfetlar Javoni');
+
+      const bakeryGroup = new THREE.Group();
+      // Warm wooden Bread Shelf against the back wall (x = -1.55 to +1.05, z = -8.55)
+      const woodBackMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.75 });
+      const woodShelfMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.65 });
+      const breadBack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.35, 0.06), woodBackMat);
+      breadBack.position.set(-0.25, 1.18, -8.88);
+      bakeryGroup.add(breadBack);
+      [-1.53, 1.03].forEach(px => {
+        const side = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.35, 0.65), woodBackMat);
+        side.position.set(px, 1.18, -8.58);
+        bakeryGroup.add(side);
+      });
+      const nonHeader = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.5, 0.36),
+        new THREE.MeshBasicMaterial({ map: makeTextTexture("ISSIQ NON • PATIR • BULOCHKA", '#78350f', '#fef08a', 512, 80, 28) })
+      );
+      nonHeader.position.set(-0.25, 2.55, -8.55);
+      bakeryGroup.add(nonHeader);
+
+      const nonCrustMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.55 });
+      const nonCenterMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.6 });
+      const batonMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.5 });
+      const nonGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.045, 16);
+      const nonCenterGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.05, 12);
+      const batonGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.28, 10);
+
+      [0.42, 0.94, 1.46, 1.98].forEach((sy, tierIdx) => {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.04, 0.62), woodShelfMat);
+        plank.position.set(-0.25, sy, -8.58);
+        bakeryGroup.add(plank);
+        for (let nx = -1.32; nx <= 0.85; nx += 0.36) {
+          if (tierIdx < 2) {
+            // Obi non & Patir stacked in two rows
+            [-8.44, -8.70].forEach(nz => {
+              const non = new THREE.Mesh(nonGeo, nonCrustMat);
+              non.position.set(nx, sy + 0.045, nz);
+              const cen = new THREE.Mesh(nonCenterGeo, nonCenterMat);
+              cen.position.set(nx, sy + 0.048, nz);
+              bakeryGroup.add(non, cen);
+            });
+          } else if (tierIdx === 2) {
+            // Baton & Baguet
+            const bat = new THREE.Mesh(batonGeo, batonMat);
+            bat.rotation.x = Math.PI / 2;
+            bat.position.set(nx, sy + 0.075, -8.55);
+            bakeryGroup.add(bat);
+          } else {
+            // Bulochka & Patir
+            const bun = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), nonCenterMat);
+            bun.scale.set(1.2, 0.65, 1.2);
+            bun.position.set(nx, sy + 0.07, -8.50);
+            const nonTop = new THREE.Mesh(nonGeo, nonCrustMat);
+            nonTop.position.set(nx, sy + 0.045, -8.72);
+            bakeryGroup.add(bun, nonTop);
+          }
+        }
+      });
+
+      scene.add(bakeryGroup);
+      tagObject(bakeryGroup, 'bakery', "НОН, Pishiriqlar & TA'MZOR");
+
+      // Back-right wall shelf extending to the right corner underneath the teddy bears (x = 1.18 to 8.18, z = -8.55)
+      const backRightGroup = new THREE.Group();
+      backRightGroup.add(buildShelfRack(4.68, -8.55, 7.0, 0.72, -Math.PI / 2, 5));
+      const brHeader = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.6, 0.36),
+        new THREE.MeshBasicMaterial({ map: makeTextTexture("CHOY • KOFE • BOLALAR & UY-RO'ZG'OR", '#1e3a8a', '#fef08a', 1024, 80, 32) })
+      );
+      brHeader.position.set(4.68, 2.58, -8.18);
+      backRightGroup.add(brHeader);
+      scene.add(backRightGroup);
+      tagObject(backRightGroup, 'hygiene', "Choy, Kofe, Bolalar & Uy-ro'zg'or");
+
+      const freezerGroup = new THREE.Group();
+      const glassLidMat = new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.35, roughness: 0.08 });
+      // Replaced the 2 chest freezers (IMMER & Samad) with 2 back-to-back 4-tier shelves
+      freezerGroup.add(buildShelfRack(-0.55, -2.5, 5.4, 0.65, Math.PI, 4));
+      freezerGroup.add(buildShelfRack(0.15, -2.5, 5.4, 0.65, 0, 4));
+
+      const fuseTea = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.95, 0.52), new THREE.MeshStandardMaterial({ map: makeTextTexture('fuse tea', '#16a34a', '#ffffff', 256, 512, 38, "12,000 so'm") }));
+      fuseTea.position.set(-0.2, 0.98, 0.55);
+      // Chest freezer placed as an end-cap at the back end of the 2 shelves (x = -0.2, z = -5.85)
+      const endFreezer = new THREE.Mesh(
+        new THREE.BoxGeometry(1.42, 0.88, 0.96),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 })
+      );
+      endFreezer.position.set(-0.2, 0.44, -5.85);
+      const endFreezerLid = new THREE.Mesh(
+        new THREE.BoxGeometry(1.28, 0.04, 0.82),
+        glassLidMat
+      );
+      endFreezerLid.position.set(-0.2, 0.90, -5.85);
+      const endFreezerLabel = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.25, 0.38),
+        new THREE.MeshBasicMaterial({ map: makeTextTexture('Samad', '#1d4ed8', '#fef08a', 256, 64, 34, 'Muzqaymoq') })
+      );
+      endFreezerLabel.rotation.y = Math.PI;
+      endFreezerLabel.position.set(-0.2, 0.48, -6.34);
+      freezerGroup.add(endFreezer, endFreezerLid, endFreezerLabel, fuseTea);
+      scene.add(freezerGroup);
+      tagObject(freezerGroup, 'freezers', 'Samad, IMMER & Energetiklar');
+
+      const hygieneGroup = new THREE.Group();
+      hygieneGroup.add(buildShelfRack(8.55, -3.5, 8.2, 0.75, Math.PI, 4));
+      hygieneGroup.add(buildShelfRack(2.15, -2.5, 5.4, 0.65, Math.PI, 4));
+      hygieneGroup.add(buildShelfRack(2.85, -2.5, 5.4, 0.65, 0, 4));
+      const lalaku = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.95, 0.52), new THREE.MeshStandardMaterial({ map: makeTextTexture('LaLaku mama', '#f472b6', '#ffffff', 256, 512, 30, 'Bolalar uchun') }));
+      lalaku.position.set(2.5, 0.98, 0.55);
+      hygieneGroup.add(lalaku);
+      // Corner Toilet Paper Shelf fitting the back-right corner gap (x = 8.55, z = -8.24)
+      const tpGroup = new THREE.Group();
+      tpGroup.add(buildShelfRack(8.55, -8.24, 1.18, 0.72, Math.PI, 5));
+      const tpColors = [0xffffff, 0xfbcfe8, 0xbae6fd, 0xfef08a, 0xffffff];
+      const tpRollGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.13, 14);
+      const tpCoreGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.134, 10);
+      const tpCoreMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 });
+      for (let t = 0; t < 5; t++) {
+        const sy = 0.28 + t * 0.48;
+        const rMat = new THREE.MeshStandardMaterial({ color: tpColors[t % tpColors.length], roughness: 0.65 });
+        for (let tz = -8.72; tz <= -7.76; tz += 0.16) {
+          for (let tx = 8.32; tx <= 8.62; tx += 0.16) {
+            const roll = new THREE.Mesh(tpRollGeo, rMat);
+            roll.position.set(tx, sy + 0.085, tz);
+            const core = new THREE.Mesh(tpCoreGeo, tpCoreMat);
+            core.position.set(tx, sy + 0.085, tz);
+            const rollTop = new THREE.Mesh(tpRollGeo, rMat);
+            rollTop.position.set(tx, sy + 0.22, tz);
+            const coreTop = new THREE.Mesh(tpCoreGeo, tpCoreMat);
+            coreTop.position.set(tx, sy + 0.22, tz);
+            tpGroup.add(roll, core, rollTop, coreTop);
+          }
+        }
+      }
+      const tpHeader = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.15, 0.30),
+        new THREE.MeshBasicMaterial({ map: makeTextTexture("TUALET QOG'OZI", '#0284c7', '#ffffff', 512, 80, 32, 'Decor • Atlas') })
+      );
+      tpHeader.rotation.y = -Math.PI / 2;
+      tpHeader.position.set(8.16, 2.58, -8.24);
+      tpGroup.add(tpHeader);
+      scene.add(tpGroup);
+      tagObject(tpGroup, 'hygiene', "Tualet Qog'ozi (Decor, Atlas)");
+
+      scene.add(hygieneGroup);
+      tagObject(hygieneGroup, 'hygiene', 'Persil, Tide, LaLaku & YoYoki');
+
+      // Parfimeriya & Kosmetika extending all the way to the front-right corner (z=0.6 to z=5.4)
+      const parfGroup = new THREE.Group();
+      parfGroup.add(buildShelfRack(8.55, 3.0, 4.8, 0.75, Math.PI, 5));
+      const parfHeader = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.4, 0.36),
+        new THREE.MeshBasicMaterial({ map: makeTextTexture('PARFIMERIYA • KOSMETIKA • ATIRLAR', '#4a044e', '#f9a8d4', 768, 80, 32) })
+      );
+      parfHeader.rotation.y = -Math.PI / 2;
+      parfHeader.position.set(8.14, 2.48, 3.0);
+      parfGroup.add(parfHeader);
+      scene.add(parfGroup);
+      tagObject(parfGroup, 'parfimeriya', 'Parfimeriya & Kosmetika');
+
+      const waterGroup = new THREE.Group();
+      const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, roughness: 0.08 });
+      const capMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8 });
+      for (let i = 0; i < 6; i++) {
+        const bx = 4.0 + (i % 3) * 0.34;
+        const bz = 3.8 + Math.floor(i / 3) * 0.36;
+        const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.4, 12), waterMat);
+        bottle.position.set(bx, 0.2, bz);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 8), capMat);
+        cap.position.set(bx, 0.42, bz);
+        waterGroup.add(bottle, cap);
+      }
+      // Front-right corner drinking water display (5L jugs + 1.5L/0.5L mineral water packs) next to Entrance 2
+      const waterPallet = new THREE.Mesh(
+        new THREE.BoxGeometry(1.0, 0.08, 0.96),
+        new THREE.MeshStandardMaterial({ color: 0xd9b382, roughness: 0.85 })
+      );
+      waterPallet.position.set(7.55, 0.04, 5.25);
+      waterGroup.add(waterPallet);
+
+      // 4 x 5L water jugs on the pallet
+      for (let i = 0; i < 4; i++) {
+        const bx = 7.25 + (i % 2) * 0.30;
+        const bz = 5.02 + Math.floor(i / 2) * 0.32;
+        const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.36, 12), waterMat);
+        jug.position.set(bx, 0.26, bz);
+        const jCap = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.045, 8), capMat);
+        jCap.position.set(bx, 0.46, bz);
+        waterGroup.add(jug, jCap);
+      }
+
+      // 2-tier stacked 1.5L & 0.5L mineral water 6-packs
+      const smallWaterMat = new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.62, roughness: 0.08 });
+      const labelBandMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 });
+      for (let tier = 0; tier < 2; tier++) {
+        const baseY = 0.08 + tier * 0.31;
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 3; c++) {
+            const wx = 7.72 + (r * 0.11);
+            const wz = 4.94 + (c * 0.13);
+            const sb = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.28, 10), smallWaterMat);
+            sb.position.set(wx, baseY + 0.14, wz);
+            const lbl = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.08, 10), labelBandMat);
+            lbl.position.set(wx, baseY + 0.14, wz);
+            const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.025, 8), capMat);
+            sc.position.set(wx, baseY + 0.29, wz);
+            waterGroup.add(sb, lbl, sc);
+          }
+        }
+      }
+
+      const waterWallSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.15, 0.30),
+        new THREE.MeshBasicMaterial({ map: makeTextTexture('ICHIMLIK SUVLARI • 5L / 1.5L', '#0284c7', '#ffffff', 512, 80, 26) })
+      );
+      waterWallSign.rotation.y = Math.PI;
+      waterWallSign.position.set(7.55, 1.55, 5.83);
+      waterGroup.add(waterWallSign);
+
+      scene.add(waterGroup);
+      tagObject(waterGroup, 'water_zone', 'Ichimlik Suvlari (5L & 1.5L)');
+
+      const cashierGroup = new THREE.Group();
+      const counterBase = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.02, 0.95), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }));
+      counterBase.position.set(0.2, 0.51, 4.9);
+      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(3.08, 0.06, 1.02), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2 }));
+      counterTop.position.set(0.2, 1.04, 4.9);
+      const kassaSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.4, 0.42),
+        new THREE.MeshStandardMaterial({ map: makeTextTexture('KASSA', '#ef4444', '#ffffff', 256, 96, 48, 'Humo • Uzcard'), emissive: 0xef4444, emissiveIntensity: 0.25 })
+      );
+      kassaSign.rotation.y = Math.PI;
+      kassaSign.position.set(0.2, 0.55, 4.41);
+      const posMonitor = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.36, 0.08), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      posMonitor.position.set(0.45, 1.25, 4.85);
+      const posScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      posScreen.rotation.y = Math.PI;
+      posScreen.position.set(0.45, 1.25, 4.80);
+      const cardTerm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.22), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
+      cardTerm.position.set(-0.45, 1.13, 4.65);
+      cashierGroup.add(counterTop, kassaSign, cardTerm);
+
+      // High upper shelf along back-right wall (under teddy bears) and full right wall (for teddy bears & toys)
+      const highShelfMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 });
+      const backBearShelf = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.06, 0.62), highShelfMat);
+      backBearShelf.position.set(5.0, 3.07, -8.62);
+      const rightToyShelf = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 14.0), highShelfMat);
+      rightToyShelf.position.set(8.62, 3.07, -1.6);
+      cashierGroup.add(backBearShelf, rightToyShelf);
+
+      const bearColors = [0xd6b48c, 0xfbcfe8, 0xf8fafc, 0x93c5fd, 0xa16207];
+      function addTeddyBear(x, y, z, col) {
+        const bMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 });
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 10), bMat);
+        body.position.set(x, y + 0.22, z);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), bMat);
+        head.position.set(x, y + 0.50, z);
+        const earL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), bMat);
+        earL.position.set(x - 0.11, y + 0.62, z);
+        const earR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), bMat);
+        earR.position.set(x + 0.11, y + 0.62, z);
+        cashierGroup.add(body, head, earL, earR);
+      }
+
+      // Ceiling-suspended Toy & Teddy Bear Shelf along the red line (x = -1.8, y = 3.30, z = -8.2 to +4.2)
+      const ceilShelf = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.06, 12.4), highShelfMat);
+      ceilShelf.position.set(-1.8, 3.30, -2.0);
+      cashierGroup.add(ceilShelf);
+      const rodMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+      for (let rz = -7.8; rz <= 3.8; rz += 2.9) {
+        [-2.12, -1.48].forEach(rx => {
+          const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.94, 8), rodMat);
+          rod.position.set(rx, 3.77, rz);
+          cashierGroup.add(rod);
+        });
+      }
+      for (let cz = -7.8, cIdx = 0; cz <= 3.8; cz += 0.95, cIdx++) {
+        if (cIdx % 2 === 0) {
+          addTeddyBear(-1.8, 3.33, cz, bearColors[cIdx % bearColors.length]);
+        } else {
+          const cCol = [0xef4444, 0x3b82f6, 0xfacc15, 0x22c55e, 0xa855f7, 0xf97316][cIdx % 6];
+          const tBox = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), new THREE.MeshStandardMaterial({ color: cCol, roughness: 0.35 }));
+          tBox.position.set(-1.8, 3.51, cz);
+          const tBall = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 }));
+          tBall.position.set(-1.8, 3.47, cz + 0.32);
+          cashierGroup.add(tBox, tBall);
+        }
+      }
+
+      // Back wall teddy bears sitting on backBearShelf
+      for (let bx = 1.5; bx <= 7.5; bx += 1.0) {
+        addTeddyBear(bx, 3.10, -8.60, bearColors[Math.round(bx) % bearColors.length]);
+      }
+
+      // Right wall high shelf: alternating teddy bears & colorful toys (boxes, toy cars, balls)
+      const toyColors = [0xef4444, 0x3b82f6, 0xfacc15, 0x22c55e, 0xa855f7, 0xf97316];
+      for (let tz = -7.8, idx = 0; tz <= 4.8; tz += 0.9, idx++) {
+        if (idx % 2 === 0) {
+          addTeddyBear(8.60, 3.10, tz, bearColors[idx % bearColors.length]);
+        } else {
+          const tCol = toyColors[idx % toyColors.length];
+          const toyBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.42), new THREE.MeshStandardMaterial({ color: tCol, roughness: 0.35 }));
+          toyBox.position.set(8.60, 3.28, tz);
+          const toyBall = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshStandardMaterial({ color: toyColors[(idx + 2) % toyColors.length], roughness: 0.3 }));
+          toyBall.position.set(8.56, 3.24, tz + 0.34);
+          cashierGroup.add(toyBox, toyBall);
+        }
+      }
+      cashierGroup.add(counterBase, posMonitor, posScreen);
+      scene.add(cashierGroup);
+      tagObject(cashierGroup, 'cashier', 'Kassa, Tuxum & PawPicks');
+
+      // Chargers & Accessories Wall Shelf (top) + Meat/Chuchvara Chest Freezer (bottom) between Kassa and Entrance 2
+      const chargerMeatGroup = new THREE.Group();
+      // Wall pegboard for chargers (x = 2.9, y = 1.82, z = 5.72)
+      const pegBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(1.95, 1.32, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 })
+      );
+      pegBoard.position.set(2.9, 1.82, 5.78);
+      const pegHeader = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.92, 0.28),
+        new THREE.MeshBasicMaterial({ map: makeTextTexture('ZARYADCHIKLAR • KABELLAR', '#0284c7', '#ffffff', 512, 72, 26) })
+      );
+      pegHeader.rotation.y = Math.PI;
+      pegHeader.position.set(2.9, 2.58, 5.73);
+      chargerMeatGroup.add(pegBoard, pegHeader);
+
+      // 3 rows of hanging charger boxes, adapters & cables
+      const chgColors = [0xffffff, 0x38bdf8, 0x0f172a, 0x22c55e, 0xfacc15, 0xef4444];
+      const chgBoxGeo = new THREE.BoxGeometry(0.14, 0.22, 0.06);
+      const cableGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.24, 6);
+      for (let row = 0; row < 3; row++) {
+        const cy = 2.22 - row * 0.38;
+        for (let cx = 2.08; cx <= 3.72; cx += 0.23) {
+          const col = chgColors[Math.abs(Math.round(cx * 10 + row)) % chgColors.length];
+          const pkg = new THREE.Mesh(chgBoxGeo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.3 }));
+          pkg.position.set(cx, cy, 5.70);
+          const hook = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.08), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8 }));
+          hook.position.set(cx, cy + 0.12, 5.71);
+          chargerMeatGroup.add(pkg, hook);
+          if (row === 2) {
+            const cord = new THREE.Mesh(cableGeo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 }));
+            cord.position.set(cx, cy - 0.14, 5.69);
+            chargerMeatGroup.add(cord);
+          }
+        }
+      }
+
+      // Chest Freezer underneath (x = 2.9, y = 0.44, z = 5.32)
+      const meatFreezerBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.98, 0.88, 0.92),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+      );
+      meatFreezerBody.position.set(2.9, 0.44, 5.32);
+      const meatFreezerInterior = new THREE.Mesh(
+        new THREE.BoxGeometry(1.82, 0.08, 0.76),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+      );
+      meatFreezerInterior.position.set(2.9, 0.62, 5.32);
+      const meatFreezerRim = new THREE.Mesh(
+        new THREE.BoxGeometry(2.02, 0.06, 0.96),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 })
+      );
+      meatFreezerRim.position.set(2.9, 0.89, 5.32);
+      const meatFreezerGlass = new THREE.Mesh(
+        new THREE.BoxGeometry(1.84, 0.03, 0.78),
+        glassLidMat
+      );
+      meatFreezerGlass.position.set(2.9, 0.91, 5.32);
+      const meatFreezerSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.86, 0.36),
+        new THREE.MeshBasicMaterial({ map: makeTextTexture("CHUCHVARA • MOL & QO'Y GO'SHTI", '#1e3a8a', '#ffffff', 512, 96, 26, 'Muzlatgich') })
+      );
+      meatFreezerSign.rotation.y = Math.PI;
+      meatFreezerSign.position.set(2.9, 0.44, 4.85);
+      chargerMeatGroup.add(meatFreezerBody, meatFreezerInterior, meatFreezerRim, meatFreezerGlass, meatFreezerSign);
+
+      // Inside freezer: Left = Chuchvara packs (white/blue), Middle = Mol go'shti (deep red), Right = Qo'y go'shti (pinkish-red)
+      const chuchGeo = new THREE.BoxGeometry(0.18, 0.14, 0.22);
+      for (let i = 0; i < 6; i++) {
+        const ch = new THREE.Mesh(chuchGeo, new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xffffff : 0xbae6fd, roughness: 0.35 }));
+        ch.position.set(2.14 + (i % 3) * 0.21, 0.72, 5.16 + Math.floor(i / 3) * 0.28);
+        chargerMeatGroup.add(ch);
+      }
+      const meatGeo = new THREE.BoxGeometry(0.22, 0.14, 0.24);
+      for (let i = 0; i < 4; i++) {
+        const beef = new THREE.Mesh(meatGeo, new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.5 }));
+        beef.position.set(2.82 + (i % 2) * 0.26, 0.72, 5.16 + Math.floor(i / 2) * 0.28);
+        chargerMeatGroup.add(beef);
+      }
+      for (let i = 0; i < 4; i++) {
+        const lamb = new THREE.Mesh(meatGeo, new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 }));
+        lamb.position.set(3.40 + (i % 2) * 0.26, 0.72, 5.16 + Math.floor(i / 2) * 0.28);
+        chargerMeatGroup.add(lamb);
+      }
+      scene.add(chargerMeatGroup);
+      tagObject(chargerMeatGroup, 'chargers_meat', "Zaryadchiklar & Go'sht Muzlatgichi");
+
+      // Wall-mounted rectangular automatic air freshener / perfume spray dispenser
+      const aromaGroup = new THREE.Group();
+      const aromaBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.30, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })
+      );
+      aromaBody.position.set(-7.35, 2.15, 5.79);
+      const aromaPanel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.18, 0.02),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.3 })
+      );
+      aromaPanel.position.set(-7.35, 2.13, 5.725);
+      const aromaNozzle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.022, 0.022, 0.03, 10),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+      );
+      aromaNozzle.rotation.x = Math.PI / 2;
+      aromaNozzle.position.set(-7.35, 2.25, 5.72);
+      const aromaLed = new THREE.Mesh(
+        new THREE.SphereGeometry(0.012, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0x22c55e })
+      );
+      aromaLed.position.set(-7.35, 2.06, 5.715);
+      const sprayMistMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.0, depthWrite: false });
+      const sprayMist = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 12), sprayMistMat);
+      sprayMist.rotation.x = -Math.PI / 3;
+      sprayMist.position.set(-7.35, 2.38, 5.52);
+      aromaGroup.add(aromaBody, aromaPanel, aromaNozzle, aromaLed, sprayMist);
+      scene.add(aromaGroup);
+
+      // CAMERA & CONTROLS
+      let mode = 'walk';
+      const player = { pos: new THREE.Vector3(0, 1.7, 13.5), yaw: 0, pitch: -0.04, targetPos: null, targetYaw: null, targetPitch: null };
+      const orbit = { theta: 0.35, phi: 0.88, radius: 21, target: new THREE.Vector3(0, 1.2, 0.5) };
+      const keys = {};
+      const joyState = { x: 0, y: 0, active: false, touchId: null };
+      const joyBase = document.getElementById('joy-base');
+      const joyKnob = document.getElementById('joy-knob');
+      const JOY_MAX = 36;
+
+      window.addEventListener('keydown', e => { keys[e.code] = true; });
+      window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+      function updateJoy(clientX, clientY) {
+        const rect = joyBase.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > JOY_MAX) {
+          dx = (dx / dist) * JOY_MAX;
+          dy = (dy / dist) * JOY_MAX;
+        }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyState.x = dx / JOY_MAX;
+        joyState.y = dy / JOY_MAX;
+        player.targetPos = null;
+      }
+
+      function resetJoy() {
+        joyState.active = false;
+        joyState.touchId = null;
+        joyState.x = 0;
+        joyState.y = 0;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+      }
+
+      joyBase.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        joyState.active = true;
+        updateJoy(e.clientX, e.clientY);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (joyState.active && joyState.touchId === null) updateJoy(e.clientX, e.clientY);
+      });
+      window.addEventListener('mouseup', () => {
+        if (joyState.active && joyState.touchId === null) resetJoy();
+      });
+
+      joyBase.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const t = e.changedTouches[0];
+        joyState.active = true;
+        joyState.touchId = t.identifier;
+        updateJoy(t.clientX, t.clientY);
+      }, { passive: false });
+      window.addEventListener('touchmove', (e) => {
+        if (!joyState.active || joyState.touchId === null) return;
+        for (const t of e.changedTouches) {
+          if (t.identifier === joyState.touchId) {
+            updateJoy(t.clientX, t.clientY);
+            break;
+          }
+        }
+      }, { passive: false });
+      window.addEventListener('touchend', (e) => {
+        if (joyState.touchId === null) return;
+        for (const t of e.changedTouches) {
+          if (t.identifier === joyState.touchId) { resetJoy(); break; }
+        }
+      });
+      window.addEventListener('touchcancel', resetJoy);
+
+      let isDragging = false, dragDist = 0, lastX = 0, lastY = 0;
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+
+      function onPointerDown(e) {
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        isDragging = true;
+        dragDist = 0;
+        lastX = clientX;
+        lastY = clientY;
+      }
+
+      function onPointerMove(e) {
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        if (!isDragging && !e.touches) {
+          pointer.x = (clientX / window.innerWidth) * 2 - 1;
+          pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          const hits = raycaster.intersectObjects(interactables, false);
+          const hoverEl = document.getElementById('hover-label');
+          if (hits.length > 0 && hits[0].distance < 18) {
+            hoverEl.textContent = hits[0].object.userData.label;
+            hoverEl.style.left = clientX + 'px';
+            hoverEl.style.top = clientY + 'px';
+            hoverEl.classList.remove('hidden');
+            wrap.style.cursor = 'pointer';
+          } else {
+            hoverEl.classList.add('hidden');
+            wrap.style.cursor = 'grab';
+          }
+          return;
+        }
+        if (!isDragging) return;
+        const dx = clientX - lastX;
+        const dy = clientY - lastY;
+        dragDist += Math.hypot(dx, dy);
+        lastX = clientX;
+        lastY = clientY;
+        if (mode === 'walk') {
+          player.yaw -= dx * 0.0038;
+          player.pitch = Math.max(-0.75, Math.min(0.65, player.pitch - dy * 0.0032));
+          player.targetPos = null;
+        } else {
+          orbit.theta -= dx * 0.005;
+          orbit.phi = Math.max(0.25, Math.min(1.42, orbit.phi - dy * 0.004));
+        }
+      }
+
+      function onPointerUp(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        if (dragDist < 8) {
+          const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+          const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+          handleSceneClick(clientX, clientY);
+        }
+      }
+
+      wrap.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+      wrap.addEventListener('touchstart', (e) => { document.getElementById('hover-label').classList.add('hidden'); onPointerDown(e); }, { passive: true });
+      window.addEventListener('touchmove', onPointerMove, { passive: true });
+      window.addEventListener('touchend', onPointerUp);
+
+      wrap.addEventListener('wheel', e => {
+        if (mode === 'orbit') orbit.radius = Math.max(7, Math.min(34, orbit.radius + e.deltaY * 0.015));
+      }, { passive: true });
+
+      function handleSceneClick(cx, cy) {
+        pointer.x = (cx / window.innerWidth) * 2 - 1;
+        pointer.y = -(cy / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(interactables, false);
+        if (hits.length === 0) return;
+        const hit = hits[0].object;
+        if (hit.userData.doorObj) {
+          hit.userData.doorObj.open = !hit.userData.doorObj.open;
+          showToast(hit.userData.doorObj.open ? 'Eshik ochildi' : 'Eshik yopildi');
+          return;
+        }
+        if (hit.userData.catalogKey) openInspector(hit.userData.catalogKey);
+      }
+
+      // UI STATE & HANDLERS
+      const state = { activeZone: 'exterior', nightMode: false, cart: {} };
+      const zoneBar = document.getElementById('zone-bar');
+      ZONES.forEach(z => {
+        const btn = document.createElement('button');
+        btn.dataset.zone = z.id;
+        btn.className = 'zone-btn px-3 py-1.5 rounded-[14px] text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100';
+        btn.innerHTML = `<i data-lucide="${z.icon}" class="w-3.5 h-3.5"></i><span>${z.label}</span>`;
+        btn.addEventListener('click', () => teleportToZone(z.id));
+        zoneBar.appendChild(btn);
+      });
+      if (window.lucide) lucide.createIcons();
+
+      function updateZoneButtons() {
+        document.querySelectorAll('.zone-btn').forEach(b => {
+          const active = b.dataset.zone === state.activeZone;
+          b.className = active
+            ? 'zone-btn px-3 py-1.5 rounded-[14px] text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 tg-grad'
+            : 'zone-btn px-3 py-1.5 rounded-[14px] text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100';
+        });
+        const z = ZONES.find(x => x.id === state.activeZone);
+        if (z) document.getElementById('zone-subtitle').textContent = z.label;
+      }
+
+      function teleportToZone(id) {
+        const z = ZONES.find(x => x.id === id);
+        if (!z) return;
+        state.activeZone = id;
+        updateZoneButtons();
+        if (mode !== 'walk') setCameraMode('walk');
+        player.targetPos = new THREE.Vector3(...z.pos);
+        player.targetYaw = z.yaw;
+        player.targetPitch = z.pitch;
+        if (id === 'entrance1' && doors[0]) doors[0].open = true;
+        if (id === 'cashier' && doors[1]) doors[1].open = true;
+      }
+      updateZoneButtons();
+
+      function setCameraMode(nextMode) {
+        mode = nextMode;
+        const bWalk = document.getElementById('btn-mode-walk');
+        const bOrbit = document.getElementById('btn-mode-orbit');
+        const dpad = document.getElementById('mobile-dpad');
+        const cross = document.getElementById('crosshair');
+        if (mode === 'walk') {
+          bWalk.className = 'px-2.5 py-1.5 rounded-[13px] text-xs font-semibold transition flex items-center gap-1.5 tg-grad';
+          bOrbit.className = 'px-2.5 py-1.5 rounded-[13px] text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+          dpad.classList.remove('hidden');
+          cross.classList.remove('hidden');
+        } else {
+          bOrbit.className = 'px-2.5 py-1.5 rounded-[13px] text-xs font-semibold transition flex items-center gap-1.5 tg-grad';
+          bWalk.className = 'px-2.5 py-1.5 rounded-[13px] text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+          dpad.classList.add('hidden');
+          cross.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('btn-mode-walk').addEventListener('click', () => setCameraMode('walk'));
+      document.getElementById('btn-mode-orbit').addEventListener('click', () => setCameraMode('orbit'));
+
+      document.getElementById('btn-door-nearest').addEventListener('click', () => {
+        let best = doors[0], bestD = Infinity;
+        doors.forEach((d, idx) => {
+          const dx = idx === 0 ? -5.5 : 5.5;
+          const dist = Math.hypot(player.pos.x - dx, player.pos.z - 6);
+          if (dist < bestD) { bestD = dist; best = d; }
+        });
+        best.open = !best.open;
+        showToast(best.open ? 'Eshik ochildi' : 'Eshik yopildi');
+      });
+
+      document.getElementById('btn-light-toggle').addEventListener('click', () => {
+        state.nightMode = !state.nightMode;
+        if (state.nightMode) {
+          scene.background.setHex(0x0b1120);
+          scene.fog.color.setHex(0x0b1120);
+          hemiLight.intensity = 0.38;
+          sunLight.intensity = 0.25;
+          emissiveNeon.forEach(m => { m.emissiveIntensity = 0.95; });
+          document.getElementById('btn-light-toggle').innerHTML = '<i data-lucide="moon" class="w-4 h-4"></i>';
+        } else {
+          scene.background.setHex(0xe8eef7);
+          scene.fog.color.setHex(0xe8eef7);
+          hemiLight.intensity = 0.95;
+          sunLight.intensity = 1.1;
+          emissiveNeon.forEach(m => { m.emissiveIntensity = 0.32; });
+          document.getElementById('btn-light-toggle').innerHTML = '<i data-lucide="sun" class="w-4 h-4"></i>';
+        }
+        if (window.lucide) lucide.createIcons();
+      });
+
+      const inspPanel = document.getElementById('inspector-panel');
+      const cartPanel = document.getElementById('cart-panel');
+
+      function openInspector(key) {
+        const data = CATALOG[key];
+        if (!data) return;
+        cartPanel.classList.add('translate-x-[120%]');
+        document.getElementById('insp-badge').textContent = data.badge;
+        document.getElementById('insp-title').textContent = data.title;
+        document.getElementById('insp-desc').textContent = data.desc;
+        const list = document.getElementById('insp-items');
+        list.innerHTML = '';
+        data.items.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-[18px] bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2';
+          row.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900 truncate">${item.name}</div>
+              <div class="text-[11px] text-sky-600 font-semibold">${item.price.toLocaleString('uz-UZ')} so'm / ${item.unit}</div>
+            </div>
+            <button class="shrink-0 px-3 py-1.5 rounded-[12px] tg-grad text-[11px] font-bold transition">+ Savat</button>
+          `;
+          row.querySelector('button').addEventListener('click', () => addToCart(item));
+          list.appendChild(row);
+        });
+        inspPanel.classList.remove('translate-x-[120%]');
+      }
+
+      document.getElementById('btn-close-insp').addEventListener('click', () => inspPanel.classList.add('translate-x-[120%]'));
+
+      function addToCart(item) {
+        if (!state.cart[item.id]) state.cart[item.id] = { ...item, qty: 0 };
+        state.cart[item.id].qty += 1;
+        renderCart();
+        showToast(`${item.name} savatga qo'shildi`);
+      }
+
+      function renderCart() {
+        const entries = Object.values(state.cart);
+        const totalQty = entries.reduce((s, x) => s + x.qty, 0);
+        const totalSum = entries.reduce((s, x) => s + x.qty * x.price, 0);
+        document.getElementById('cart-count').textContent = totalQty;
+        document.getElementById('cart-total').textContent = `${totalSum.toLocaleString('uz-UZ')} so'm`;
+
+        const box = document.getElementById('cart-items');
+        if (entries.length === 0) {
+          box.innerHTML = "<div class=\"text-center text-xs text-slate-400 py-8\">Savat bo'sh. 3D do'kondagi javonlarni bosing yoki Katalogdan tanlang!</div>";
+          return;
+        }
+        box.innerHTML = '';
+        entries.forEach(item => {
+          const el = document.createElement('div');
+          el.className = 'p-3 rounded-[18px] bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2';
+          el.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900 truncate">${item.name}</div>
+              <div class="text-[11px] text-slate-500 font-medium">${(item.price * item.qty).toLocaleString('uz-UZ')} so'm</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">-</button>
+              <span class="text-xs font-bold w-4 text-center text-slate-900">${item.qty}</span>
+              <button class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">+</button>
+            </div>
+          `;
+          const [btnDec, btnInc] = el.querySelectorAll('button');
+          btnDec.addEventListener('click', () => {
+            item.qty -= 1;
+            if (item.qty <= 0) delete state.cart[item.id];
+            renderCart();
+          });
+          btnInc.addEventListener('click', () => {
+            item.qty += 1;
+            renderCart();
+          });
+          box.appendChild(el);
+        });
+      }
+      renderCart();
+
+      document.getElementById('btn-cart').addEventListener('click', () => {
+        inspPanel.classList.add('translate-x-[120%]');
+        cartPanel.classList.toggle('translate-x-[120%]');
+      });
+      document.getElementById('btn-close-cart').addEventListener('click', () => cartPanel.classList.add('translate-x-[120%]'));
+
+      const receiptModal = document.getElementById('receipt-modal');
+      document.getElementById('btn-checkout').addEventListener('click', () => {
+        const entries = Object.values(state.cart);
+        if (entries.length === 0) {
+          showToast("Avval savatga mahsulot qo'shing");
+          return;
+        }
+        const totalSum = entries.reduce((s, x) => s + x.qty * x.price, 0);
+        const now = new Date();
+        document.getElementById('rcp-meta').textContent = `Chek #${Math.floor(1000 + Math.random() * 9000)} • ${now.toLocaleTimeString('uz-UZ')}`;
+        document.getElementById('rcp-items').innerHTML = entries.map(x => `
+          <div class="flex justify-between gap-2">
+            <span class="truncate">${x.name} × ${x.qty}</span>
+            <span class="font-semibold shrink-0">${(x.price * x.qty).toLocaleString('uz-UZ')} so'm</span>
+          </div>
+        `).join('');
+        document.getElementById('rcp-pay').textContent = document.getElementById('pay-method').value;
+        document.getElementById('rcp-del').textContent = document.getElementById('delivery-type').value;
+        document.getElementById('rcp-total').textContent = `${totalSum.toLocaleString('uz-UZ')} so'm`;
+
+        state.cart = {};
+        renderCart();
+        cartPanel.classList.add('translate-x-[120%]');
+        receiptModal.classList.remove('hidden');
+        receiptModal.classList.add('flex');
+      });
+      document.getElementById('btn-close-receipt').addEventListener('click', () => {
+        receiptModal.classList.add('hidden');
+        receiptModal.classList.remove('flex');
+      });
+
+      const catModal = document.getElementById('catalog-modal');
+      const catSearch = document.getElementById('catalog-search');
+      const catGrid = document.getElementById('catalog-grid');
+
+      function renderCatalog(query = '') {
+        const q = query.trim().toLowerCase();
+        catGrid.innerHTML = '';
+        Object.entries(CATALOG).forEach(([key, section]) => {
+          section.items.forEach(item => {
+            if (q && !item.name.toLowerCase().includes(q) && !section.title.toLowerCase().includes(q)) return;
+            const card = document.createElement('div');
+            card.className = 'p-3 rounded-[18px] bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2';
+            card.innerHTML = `
+              <div class="min-w-0">
+                <div class="text-[10px] text-sky-600 font-bold truncate">${section.title}</div>
+                <div class="text-xs font-extrabold text-slate-900 truncate">${item.name}</div>
+                <div class="text-[11px] text-emerald-600 font-bold">${item.price.toLocaleString('uz-UZ')} so'm / ${item.unit}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-go="${section.zone}" class="px-2.5 py-1.5 rounded-[12px] bg-slate-200 hover:bg-slate-300 text-[11px] font-bold text-slate-800 transition" title="3D da ko'rish">3D</button>
+                <button data-buy="${item.id}" class="px-2.5 py-1.5 rounded-[12px] tg-grad text-[11px] font-bold transition">+ Savat</button>
+              </div>
+            `;
+            card.querySelector('[data-go]').addEventListener('click', () => {
+              catModal.classList.add('hidden');
+              catModal.classList.remove('flex');
+              teleportToZone(section.zone);
+              openInspector(key);
+            });
+            card.querySelector('[data-buy]').addEventListener('click', () => addToCart(item));
+            catGrid.appendChild(card);
+          });
+        });
+      }
+
+      document.getElementById('btn-catalog').addEventListener('click', () => {
+        renderCatalog(catSearch.value);
+        catModal.classList.remove('hidden');
+        catModal.classList.add('flex');
+      });
+      document.getElementById('btn-close-catalog').addEventListener('click', () => {
+        catModal.classList.add('hidden');
+        catModal.classList.remove('flex');
+      });
+      catSearch.addEventListener('input', e => renderCatalog(e.target.value));
+
+      const helpModal = document.getElementById('help-modal');
+      document.getElementById('btn-help').addEventListener('click', () => {
+        helpModal.classList.remove('hidden');
+        helpModal.classList.add('flex');
+      });
+      document.getElementById('btn-close-help').addEventListener('click', () => {
+        helpModal.classList.add('hidden');
+        helpModal.classList.remove('flex');
+      });
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.remove('opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.add('opacity-0'), 2200);
+      }
+
+      const mmCanvas = document.getElementById('minimap');
+      const mmCtx = mmCanvas.getContext('2d');
+
+      function drawMinimap() {
+        const w = mmCanvas.width, h = mmCanvas.height;
+        mmCtx.clearRect(0, 0, w, h);
+        const mapX = x => ((x + 11) / 22) * w;
+        const mapZ = z => ((z + 10) / 25) * h;
+
+        mmCtx.fillStyle = 'rgba(255,255,255,0.08)';
+        mmCtx.fillRect(mapX(-9), mapZ(-9), mapX(9) - mapX(-9), mapZ(6) - mapZ(-9));
+        mmCtx.strokeStyle = 'rgba(42,171,238,0.8)';
+        mmCtx.lineWidth = 1.5;
+        mmCtx.strokeRect(mapX(-9), mapZ(-9), mapX(9) - mapX(-9), mapZ(6) - mapZ(-9));
+
+        mmCtx.fillStyle = 'rgba(148,163,184,0.35)';
+        mmCtx.fillRect(mapX(-4.4), mapZ(-5.3), 10, 22);
+        mmCtx.fillRect(mapX(-0.7), mapZ(-5.7), 9, 20);
+        mmCtx.fillRect(mapX(2.0), mapZ(-7.5), 9, 24);
+
+        const px = mapX(player.pos.x);
+        const pz = mapZ(player.pos.z);
+        mmCtx.save();
+        mmCtx.translate(px, pz);
+        mmCtx.rotate(-player.yaw);
+        mmCtx.fillStyle = '#2AABEE';
+        mmCtx.beginPath();
+        mmCtx.moveTo(0, -6);
+        mmCtx.lineTo(4.5, 5);
+        mmCtx.lineTo(-4.5, 5);
+        mmCtx.closePath();
+        mmCtx.fill();
+        mmCtx.restore();
+      }
+
+      const clock = new THREE.Clock();
+      let animId = null;
+
+      function animate() {
+        animId = requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const sprayPhase = (clock.elapsedTime % 3.2);
+        if (sprayPhase < 0.85) {
+          const p = sprayPhase / 0.85;
+          sprayMist.scale.setScalar(0.4 + p * 1.4);
+          sprayMist.position.set(-7.35, 2.28 + p * 0.22, 5.66 - p * 0.32);
+          sprayMistMat.opacity = Math.sin(p * Math.PI) * 0.42;
+        } else {
+          sprayMistMat.opacity = 0;
+        }
+
+        doors.forEach(d => {
+          const target = d.open ? 1 : 0;
+          d.progress += (target - d.progress) * Math.min(1, dt * 7);
+          d.leftPivot.rotation.y = -d.progress * 1.45;
+          d.rightPivot.rotation.y = d.progress * 1.45;
+        });
+
+        if (mode === 'walk') {
+          if (player.targetPos) {
+            player.pos.lerp(player.targetPos, Math.min(1, dt * 4.5));
+            player.yaw += (player.targetYaw - player.yaw) * Math.min(1, dt * 4.5);
+            player.pitch += (player.targetPitch - player.pitch) * Math.min(1, dt * 4.5);
+            if (player.pos.distanceTo(player.targetPos) < 0.06) player.targetPos = null;
+          } else {
+            const speed = 5.2 * dt;
+            const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+            const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+            if (keys['KeyW'] || keys['ArrowUp']) player.pos.addScaledVector(fwd, speed);
+            if (keys['KeyS'] || keys['ArrowDown']) player.pos.addScaledVector(fwd, -speed);
+            if (keys['KeyA'] || keys['ArrowLeft']) player.pos.addScaledVector(right, -speed);
+            if (keys['KeyD'] || keys['ArrowRight']) player.pos.addScaledVector(right, speed);
+            if (Math.abs(joyState.y) > 0.06) player.pos.addScaledVector(fwd, -joyState.y * speed);
+            if (Math.abs(joyState.x) > 0.06) player.pos.addScaledVector(right, joyState.x * speed);
+            player.pos.x = Math.max(-8.2, Math.min(8.2, player.pos.x));
+            player.pos.z = Math.max(-8.2, Math.min(15.5, player.pos.z));
+          }
+          camera.position.copy(player.pos);
+          const lookDir = new THREE.Vector3(
+            -Math.sin(player.yaw) * Math.cos(player.pitch),
+            Math.sin(player.pitch),
+            -Math.cos(player.yaw) * Math.cos(player.pitch)
+          );
+          camera.lookAt(player.pos.clone().add(lookDir));
+        } else {
+          camera.position.set(
+            orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+            orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+            orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta)
+          );
+          camera.lookAt(orbit.target);
+        }
+
+        drawMinimap();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      if (animId) cancelAnimationFrame(animId);
+      animate();
+    });
+  </script>
+</body>
+</html>
